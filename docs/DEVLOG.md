@@ -1,5 +1,19 @@
 # Devlog
 
+## v1.0.0 — M6: release (2026-12-21)
+
+- The Glasshouse Rain is complete: twelve glasshouses from dawn
+  fern to storm-dusk jasmine, one verb (turn the brass gutter,
+  then let it rain), and three depth systems that bind in the
+  dusk houses — cracked gutters that leak pressure until a second
+  feed joins, delicate pots that drown on two feeds, and the
+  storm gust that turns a loose gutter mid-rain. Every par is
+  solver-certified; no-input, spam and random bots fail.
+- Release-only bump from the playtested v0.5.0 build: version
+  strings, README and this entry. No gameplay, feel or UI changes.
+- Final gate: visual scorecard average 2.7 with no category
+  below 2, and a final live playthrough before the v1.0.0 tag.
+
 ## v0.5.0 — M5: the PEAK graphics + menu max-out (2026-12-21)
 
 - Display owns this milestone; no sim, par or layout changes.
