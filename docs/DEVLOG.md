@@ -1,4 +1,28 @@
-# Devlog — The Glasshouse Rain
+# Devlog
+
+## v0.3.0 — M3: the full dozen (2026-12-21)
+
+- Twelve glasshouses: six new houses (Iron Maze, Counted Turns, Cap
+  Garden, Long Dusk, Iron Caps, Storm Glasshouse) across camellia,
+  fig, vine, heather, myrtle and jasmine, each plant authored on the
+  canvas. Escalation is by composition — fixed-iron mazes, counted
+  three-turn elbows, cross-and-cap rows, a south-pouring cistern, a
+  drain decoy in fixed iron — with solver-certified pars climbing
+  14 -> 19 and spare hands shrinking from three to two in the last
+  two houses (the rank A band narrows with the budget, so B stays
+  reachable).
+- The scene relights with the day: dawn (houses 1-3), brighter
+  morning (4-9), storm dusk (10-12) with deeper sky, heavier rain
+  streaks and lanterns burning brighter. The seed-packet menu groups
+  the houses by light and relights with the furthest house opened;
+  wax-seal ranks keep their irregular hand-pressed edge.
+- Fixed iron caps and elbows are now denied by their own name.
+- Solver stays fast on the big houses by design: the iron maze is
+  literal — many gutters are fixed iron, so the exact BFS certifies
+  par 19 in well under a second. Random bot 0.00% on all twelve;
+  spam and no-input fail everywhere.
+
+— The Glasshouse Rain
 
 ## v0.2.0 — M2 the morning houses (2026-12-21)
 
