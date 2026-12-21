@@ -1,7 +1,7 @@
-// The Glasshouse Rain v0.3.0 — smoke tests for the pure sim:
+// The Glasshouse Rain v0.4.0 — smoke tests for the pure sim:
 // solver-certified pars, named denials, ranks, fail reasons, and
-// binding proofs for the three sealed depth systems (cracked
-// gutters, delicate pots, storm gust) that bind live at M4.
+// binding proofs for the three depth systems (cracked gutters,
+// delicate pots, storm gust), live in houses 10-12 since M4.
 import {
   VERSION, LEVELS, SYSTEMS, openingsFor, initialRotations, simulate,
   createRun, rotate, rain, rankFor, failReasons, solve, clears,
@@ -13,8 +13,8 @@ const check = (name, cond, extra) => {
   else { failed++; console.error('  FAIL ' + name + (extra !== undefined ? ' — ' + extra : '')); }
 };
 
-check('version 0.3.0', VERSION === '0.3.0');
-check('twelve glasshouses at M3', LEVELS.length === 12);
+check('version 0.4.0', VERSION === '0.4.0');
+check('twelve glasshouses', LEVELS.length === 12);
 check('day relights dawn -> morning -> storm dusk',
   LEVELS.slice(0, 3).every((l) => l.light === 'dawn') &&
   LEVELS.slice(3, 9).every((l) => l.light === 'morning') &&
@@ -23,8 +23,14 @@ check('pars climb and spare hands shrink late',
   LEVELS[11].par === 19 && LEVELS[11].budget - LEVELS[11].par === 2 &&
   LEVELS[10].budget - LEVELS[10].par === 2 &&
   LEVELS[0].budget - LEVELS[0].par === 3);
-check('three sealed systems declared',
-  SYSTEMS.length === 3 && SYSTEMS.every((s) => s.sealed));
+check('three systems unsealed, arriving at houses 10/11/12',
+  SYSTEMS.length === 3 && SYSTEMS.every((s) => !s.sealed) &&
+  SYSTEMS.map((s) => s.house).join(',') === '10,11,12');
+check('dusk houses carry the systems in order',
+  JSON.stringify(LEVELS[9].systems) === '["cracked"]' &&
+  JSON.stringify(LEVELS[10].systems) === '["cracked","delicate"]' &&
+  JSON.stringify(LEVELS[11].systems) === '["cracked","delicate","storm"]' &&
+  LEVELS.slice(0, 9).every((l) => !l.systems));
 check('openings rotate clockwise',
   JSON.stringify(openingsFor('elbow', 0)) === '[0,1]' &&
   JSON.stringify(openingsFor('elbow', 1)) === '[1,2]' &&
@@ -313,6 +319,70 @@ function stormLevel({ storm = true } = {}) {
     }
   }
   check(`clears() agrees with simulate() (${agree}/${total})`, agree === total);
+}
+
+// --- M4: the systems bind in the live houses, not just in proofs.
+// Solver line of each dusk house, then one decision undone.
+function solverRots(level) {
+  const rots = initialRotations(level);
+  for (const i of solve(level).path) rots[i] = (rots[i] + 1) % 4;
+  return rots;
+}
+for (const li of [9, 10, 11]) {
+  const level = LEVELS[li];
+  const rots = solverRots(level);
+  const r = simulate(level, rots);
+  check(`house ${li + 1}: cracked merge records the second-feed boost`,
+    r.clear && r.wetTiles.some((w) => w.boosted && level.tiles[w.index].cracked));
+  // One-feed attempt: split tee turned east into the iron cap,
+  // south branch only — the crack starves the far pots by name.
+  const one = rots.slice();
+  one[level.tiles.findIndex((t) => t.x === 2 && t.y === 4)] = 0;
+  const rOne = simulate(level, one);
+  check(`house ${li + 1}: one feed through the crack leaves pots dry, named`,
+    !rOne.clear && rOne.dryPots.length > 0 &&
+    failReasons(rOne).some((x) => /cracked merge gutter/.test(x)),
+    failReasons(rOne).join(' '));
+  const noCrack = JSON.parse(JSON.stringify(level));
+  noCrack.tiles.forEach((t) => delete t.cracked);
+  check(`house ${li + 1}: same one feed wets every pot with no crack (crack binds)`,
+    simulate(noCrack, one).dryPots.length === 0);
+}
+for (const li of [10, 11]) {
+  const level = LEVELS[li];
+  const rots = solverRots(level);
+  const delicate = level.pots.find((p) => p.delicate);
+  check(`house ${li + 1}: delicate ${delicate.name} fed exactly once on the solver line`,
+    simulate(level, rots).pots.find((p) => p.name === delicate.name).feeds === 1);
+  // The tempting split: delicate tee opened north+south drowns her.
+  const split = rots.slice();
+  split[level.tiles.findIndex((t) => t.x === 7 && t.y === 4)] = 1;
+  const rSplit = simulate(level, split);
+  check(`house ${li + 1}: split feed drowns the delicate pot, named`,
+    !rSplit.clear && rSplit.drownedPots.includes(delicate.name) &&
+    failReasons(rSplit).some((x) => /drowned/.test(x)));
+  const hardy = JSON.parse(JSON.stringify(level));
+  hardy.pots.forEach((p) => delete p.delicate);
+  check(`house ${li + 1}: same split clears a hardy pot (delicacy binds)`,
+    simulate(hardy, split).clear);
+}
+{
+  const level = LEVELS[11];
+  const rots = solverRots(level);
+  const looseIdx = level.tiles.findIndex((t) => t.loose);
+  check('house 12: gust is named and the compensated line clears',
+    simulate(level, rots).clear &&
+    /loose elbow/.test(simulate(level, rots).stormApplied.name));
+  // Naive: turn the loose elbow to look true (rot 3) before the rain.
+  const naive = rots.slice(); naive[looseIdx] = 3;
+  const rNaive = simulate(level, naive);
+  check('house 12: naive true-looking loose elbow is broken by the gust',
+    !rNaive.clear && rNaive.dryPots.length > 0 &&
+    failReasons(rNaive).some((x) => /gust turned the loose elbow/.test(x)),
+    failReasons(rNaive).join(' '));
+  const calm = JSON.parse(JSON.stringify(level)); delete calm.storm;
+  check('house 12: compensated line fails in calm air, naive clears (gust binds)',
+    !simulate(calm, rots).clear && simulate(calm, naive).clear);
 }
 
 console.log(`\nsmoke: ${passed}/${passed + failed} passed`);

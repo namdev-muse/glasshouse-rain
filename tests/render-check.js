@@ -1,7 +1,8 @@
-// The Glasshouse Rain v0.3.0 — headless render check: menu over the
+// The Glasshouse Rain v0.4.0 — headless render check: menu over the
 // live rainy glasshouse, real keyboard/click turns, named denial,
-// a failed rain naming the dry pot, solver-line clears of every
-// glasshouse, size sweep, no console errors.
+// a failed rain naming the dry pot, unsealed system chips, solver-
+// line clears of every glasshouse (incl. the M4 system houses),
+// size sweep, no console errors.
 import { launchGame, makeChecker } from './browser-harness.js';
 import { LEVELS, solve } from '../physics.js';
 import path from 'node:path';
@@ -20,14 +21,18 @@ async function waitResult() {
 
 try {
   await game.goto();
-  check('hook reports v0.3.0', await page.evaluate(() => window.__glasshouse.version) === '0.3.0');
+  check('hook reports v0.4.0', await page.evaluate(() => window.__glasshouse.version) === '0.4.0');
   check('menu shows title', (await page.textContent('#menu-board h1')).includes('Glasshouse'));
   check('menu seed-packet cards for 12 glasshouses',
     await page.locator('#menu-cards .card').count() === 12);
   check('menu groups the day dawn/morning/storm-dusk',
     (await page.locator('.group-title').allTextContents()).join(' ').includes('storm-dusk'));
-  check('sealed system chips on menu',
-    (await page.textContent('#menu-systems')).includes('sealed'));
+  const menuSys = await page.textContent('#menu-systems');
+  check('unsealed system chips on menu name their houses',
+    menuSys.includes('Cracked gutters — glasshouse 10') &&
+    menuSys.includes('Delicate pots — glasshouse 11') &&
+    menuSys.includes('The storm gust — glasshouse 12') &&
+    !menuSys.includes('sealed'));
   check('accessibility toggles present',
     await page.locator('#set-shake').count() === 1 &&
     await page.locator('#set-flash').count() === 1 &&
@@ -92,6 +97,19 @@ try {
       await page.waitForTimeout(500);
       await game.shot(path.join(SHOTS, `glasshouse${i + 1}-1280x720.png`));
     }
+    if (i >= 9) {
+      const labelSys = await page.textContent('#label-systems');
+      const want = i === 9 ? ['Cracked gutters']
+        : i === 10 ? ['Cracked gutters', 'Delicate pots']
+        : ['Cracked gutters', 'Delicate pots', 'The storm gust'];
+      check(`glasshouse ${i + 1} label chips name its live systems`,
+        want.every((w) => labelSys.includes(w)) && !labelSys.includes('sealed'),
+        labelSys);
+    }
+    if (i === 10) {
+      check('delicate pot named as one-feed on the label',
+        (await page.textContent('#label-pots')).includes('Variegated Myrtle (delicate — one feed)'));
+    }
     const { path: turns } = solve(LEVELS[i]);
     for (const idx of turns) {
       await page.evaluate((j) => window.__glasshouse.rotate(j), idx);
@@ -109,6 +127,10 @@ try {
       await page.evaluate(() => window.__glasshouse.cleared));
     check(`glasshouse ${i + 1} rank seal S`,
       (await page.textContent('#result-seal')).trim() === 'S');
+    if (i === 11) {
+      check('storm result line names the gust and the held line',
+        /gust turned the loose elbow/.test(await page.textContent('#result-line')));
+    }
     if (i === LEVELS.length - 1) await game.shot(path.join(SHOTS, 'cleared-1280x720.png'));
   }
 

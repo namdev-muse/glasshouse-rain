@@ -1,4 +1,4 @@
-// The Glasshouse Rain v0.3.0 — anti-slop bots: no-input,
+// The Glasshouse Rain v0.4.0 — anti-slop bots: no-input,
 // rotate-one-tile spam and seeded random play must fail every
 // glasshouse; only deliberate turning clears. Random win rate
 // must stay under 8% per glasshouse (measured, seeded, exact).
