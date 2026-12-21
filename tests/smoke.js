@@ -1,10 +1,10 @@
-// The Glasshouse Rain v0.1.0 — smoke tests for the pure sim:
+// The Glasshouse Rain v0.2.0 — smoke tests for the pure sim:
 // solver-certified pars, named denials, ranks, fail reasons, and
 // binding proofs for the three sealed depth systems (cracked
 // gutters, delicate pots, storm gust) that bind live at M4.
 import {
   VERSION, LEVELS, SYSTEMS, openingsFor, initialRotations, simulate,
-  createRun, rotate, rain, rankFor, failReasons, solve,
+  createRun, rotate, rain, rankFor, failReasons, solve, clears,
 } from '../physics.js';
 
 let passed = 0, failed = 0;
@@ -13,8 +13,8 @@ const check = (name, cond, extra) => {
   else { failed++; console.error('  FAIL ' + name + (extra !== undefined ? ' — ' + extra : '')); }
 };
 
-check('version 0.1.0', VERSION === '0.1.0');
-check('three glasshouses at M1', LEVELS.length === 3);
+check('version 0.2.0', VERSION === '0.2.0');
+check('six glasshouses at M2', LEVELS.length === 6);
 check('three sealed systems declared',
   SYSTEMS.length === 3 && SYSTEMS.every((s) => s.sealed));
 check('openings rotate clockwise',
@@ -40,6 +40,8 @@ for (const [i, level] of LEVELS.entries()) {
     out.ok && out.result.clear && out.result.rank === 'S');
   check(`${tag}: every pot fed exactly once on the solver line`,
     out.result.pots.every((p) => p.feeds === 1));
+  check(`${tag}: solver line rains clean (no spill, no drain loss)`,
+    out.result.clean && out.result.spills.length === 0);
 }
 
 // Named denials cost nothing.
@@ -94,9 +96,16 @@ function crackedLevel({ cracked = true, southOpen = true } = {}) {
       { x: 1, y: 1, type: 'elbow', rot: 1 }, // south+east
       { x: 2, y: 1, type: 'straight', rot: 0 },
       { x: 3, y: 1, type: 'elbow', rot: 2 }, // west+south
-      { x: 1, y: 3, type: 'elbow', rot: southOpen ? 0 : 2 }, // north+east / shut
+      // southOpen=false plugs both ends of the south branch with
+      // cap spouts, so the single north feed is judged on pressure
+      // alone under the clean-rain rule
+      southOpen
+        ? { x: 1, y: 3, type: 'elbow', rot: 0 } // north+east
+        : { x: 1, y: 3, type: 'cap', rot: 3 }, // cap opening north: plugs the tee
       { x: 2, y: 3, type: 'straight', rot: 0 },
-      { x: 3, y: 3, type: 'elbow', rot: 3 }, // west+north
+      southOpen
+        ? { x: 3, y: 3, type: 'elbow', rot: 3 } // west+north
+        : { x: 3, y: 3, type: 'cap', rot: 3 }, // cap opening north: plugs the merge // west+north
       { x: 3, y: 2, type: 'tee', rot: 3, cracked, name: 'the cracked merge gutter' },
       { x: 4, y: 2, type: 'straight', rot: 0 },
     ],
@@ -137,7 +146,10 @@ function delicateLevel({ delicate = true, southOpen = true } = {}) {
       { x: 2, y: 1, type: 'elbow', rot: 1 },
       { x: 3, y: 1, type: 'straight', rot: 0 },
       { x: 4, y: 1, type: 'elbow', rot: 2 }, // west+south, feeds pot from north
-      { x: 2, y: 3, type: 'elbow', rot: southOpen ? 0 : 2 },
+      // southOpen=false plugs the tee's south branch with a cap
+      southOpen
+        ? { x: 2, y: 3, type: 'elbow', rot: 0 }
+        : { x: 2, y: 3, type: 'cap', rot: 3 },
       { x: 3, y: 3, type: 'straight', rot: 0 },
       { x: 4, y: 3, type: 'elbow', rot: 3 }, // west+north, feeds pot from south
     ],
@@ -217,6 +229,71 @@ function stormLevel({ storm = true } = {}) {
   check('drain: water lost to the grate is named',
     !r.clear && failReasons(r).some((s) => /iron drain/.test(s)),
     failReasons(r).join(' '));
+}
+
+// --- M2: cross gutters cannot turn (named denial, free), and the
+// rain must be clean — feeding every pot while losing water to the
+// drain or floor is a named fail, not a clear.
+{
+  const run = createRun(LEVELS[3]); // The Crossways
+  const crossIdx = LEVELS[3].tiles.findIndex((t) => t.type === 'cross');
+  const d = rotate(run, crossIdx);
+  check('cross denial named', !d.ok && /open every way/.test(d.denied));
+  check('cross denial costs no hands', run.handsUsed === 0);
+}
+{
+  // Drain Decoy with the tee left pointing at the drain: solve the
+  // rest of the house, then turn the tee back to its drain branch.
+  const level = LEVELS[4];
+  const sol = solve(level);
+  const run = createRun(level);
+  for (const idx of sol.path) rotate(run, idx);
+  // tee at index 1 is now capped-branch north; two more turns put
+  // its spare branch south into the decoy straight and the drain,
+  // and the cap branch is left open to the floor.
+  rotate(run, 1); rotate(run, 1);
+  const out = rain(run);
+  check('unclean rain does not clear', out.ok && !out.result.clear && !out.result.clean);
+  check('unclean fail names the drain or the floor spill',
+    failReasons(out.result).some((r) => /iron drain|spilled onto/.test(r)),
+    failReasons(out.result).join(' '));
+}
+{
+  // Spill-only fail: every pot drinks, one branch spills to floor.
+  const level = {
+    name: 'Spill proof', w: 5, h: 3, par: 0, budget: 4, pressure: 40,
+    source: { x: 0, y: 1, dir: 1 },
+    tiles: [
+      { x: 1, y: 1, type: 'tee', rot: 0 }, // west+east+south (south spills)
+      { x: 2, y: 1, type: 'straight', rot: 0 },
+    ],
+    pots: [{ x: 3, y: 1, name: 'Proof Fern', plant: 'fern' }],
+    drains: [],
+  };
+  const r = simulate(level, initialRotations(level));
+  check('spill-only: pot drinks but rain is not clean',
+    r.pots[0].wet && !r.clean && !r.clear);
+  check('spill-only fail names the floor spill',
+    failReasons(r).some((x) => /spilled onto the glasshouse floor/.test(x)));
+  check('spill-only: no dry pot is named', r.dryPots.length === 0);
+}
+// Fast checker equivalence: clears() must agree with simulate()
+// on seeded random rotations of every glasshouse.
+{
+  let a = 0x5eed;
+  const rand = () => { a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  let agree = 0, total = 0;
+  for (const level of LEVELS) {
+    for (let trial = 0; trial < 400; trial++) {
+      const rots = level.tiles.map(() => Math.floor(rand() * 4));
+      total++;
+      if (clears(level, rots) === simulate(level, rots).clear) agree++;
+    }
+  }
+  check(`clears() agrees with simulate() (${agree}/${total})`, agree === total);
 }
 
 console.log(`\nsmoke: ${passed}/${passed + failed} passed`);

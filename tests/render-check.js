@@ -1,4 +1,4 @@
-// The Glasshouse Rain v0.1.0 — headless render check: menu over the
+// The Glasshouse Rain v0.2.0 — headless render check: menu over the
 // live rainy glasshouse, real keyboard/click turns, named denial,
 // a failed rain naming the dry pot, solver-line clears of every
 // glasshouse, size sweep, no console errors.
@@ -20,10 +20,10 @@ async function waitResult() {
 
 try {
   await game.goto();
-  check('hook reports v0.1.0', await page.evaluate(() => window.__glasshouse.version) === '0.1.0');
+  check('hook reports v0.2.0', await page.evaluate(() => window.__glasshouse.version) === '0.2.0');
   check('menu shows title', (await page.textContent('#menu-board h1')).includes('Glasshouse'));
-  check('menu seed-packet cards for 3 glasshouses',
-    await page.locator('#menu-cards .card').count() === 3);
+  check('menu seed-packet cards for 6 glasshouses',
+    await page.locator('#menu-cards .card').count() === 6);
   check('sealed system chips on menu',
     (await page.textContent('#menu-systems')).includes('sealed'));
   check('accessibility toggles present',
@@ -86,9 +86,9 @@ try {
   // Solver lines clear every glasshouse at par, rank S.
   for (let i = 0; i < LEVELS.length; i++) {
     await game.goto(`?level=${i + 1}&unlock=1`);
-    if (i === 2) {
+    if (i >= 2) {
       await page.waitForTimeout(500);
-      await game.shot(path.join(SHOTS, 'glasshouse3-1280x720.png'));
+      await game.shot(path.join(SHOTS, `glasshouse${i + 1}-1280x720.png`));
     }
     const { path: turns } = solve(LEVELS[i]);
     for (const idx of turns) {
@@ -98,9 +98,9 @@ try {
     check(`glasshouse ${i + 1} solver line spends par ${LEVELS[i].par}`,
       await page.evaluate(() => window.__glasshouse.handsUsed === window.__glasshouse.par));
     await page.keyboard.press('Enter');
-    if (i === 2) {
+    if (i === 2 || i === LEVELS.length - 1) {
       await page.waitForTimeout(900);
-      await game.shot(path.join(SHOTS, 'rain-flow3-1280x720.png'));
+      await game.shot(path.join(SHOTS, `rain-flow${i + 1}-1280x720.png`));
     }
     await waitResult();
     check(`glasshouse ${i + 1} cleared at par`,
@@ -125,7 +125,7 @@ try {
   // Size sweep.
   for (const [w, h, name] of [[2560, 1080, 'gameplay-2560x1080.png'], [1080, 2340, 'gameplay-1080x2340.png']]) {
     await page.setViewportSize({ width: w, height: h });
-    await game.goto('?level=3&unlock=1');
+    await game.goto('?level=6&unlock=1');
     await page.waitForTimeout(700);
     check(`renders at ${w}x${h}`,
       await page.evaluate(() => window.__glasshouse.screen) === 'play');
