@@ -284,7 +284,7 @@ button:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
   #result-seal, #btn-rain:not(:disabled) { animation: none; }
 }
 /* the whole seed-packet board fits a 720p desktop, no scroll */
-@media (max-height: 840px) and (min-width: 641px) {
+@media (max-height: 1040px) and (min-width: 641px) {
   #menu { padding: 8px; }
   #menu-board { padding: 13px 30px 10px; max-height: calc(100vh - 16px); max-width: 940px; }
   .menu-kicker { font-size: 10px; }
