@@ -20,22 +20,31 @@ yours to work out: there is no flow preview, ever.
   under it.
 - **Let it rain** (Enter) releases the cistern. Rain is always
   allowed, even with hands to spare — judging readiness is your call.
-- Every thirsty pot must receive water in that one rain. A pot that
-  stays dry is named; so is water lost to the iron drain or spilled
-  on the floor.
+- Every thirsty pot must receive water in that one rain, and the
+  rain must be **clean**: not a drop lost to the floor or the iron
+  drain. A pot that stays dry is named; so is every loss.
 - **R** restarts free and instantly, **P** pauses, **M** mutes.
 - Rank **S / A / B** by hands to spare against par.
 
-Fixed iron gutters will not turn — the game tells you so by name,
-and denials never cost a hand.
+Fixed iron gutters will not turn, and a cross gutter is open every
+way so turning it changes nothing — the game tells you so by name,
+and denials never cost a hand. Cap spouts plug a spare branch: a
+tee or cross pours down every opening it has, so cap the branches
+you do not mean to water.
 
-## The glasshouses (v0.1.0)
+## The glasshouses (v0.2.0)
 
 1. **First Rain** — the Fern House: a straight run from cistern to fern.
 2. **The Elbow Bend** — the Orchid House: gutters only turn clockwise;
    count the turns before you spend your hands.
 3. **Two Thirsts** — the Azalea House: one tee gutter shares a single
    rain between two pots.
+4. **The Crossways** — the Palm House: a cross gutter pours every way
+   at once; plug the spare branch with a cap spout.
+5. **The Drain Decoy** — the Citrus House: one tee branch runs
+   straight to the iron drain; turn the tee and cap it instead.
+6. **The Morning Round** — the Rose House: three roses, cross and tee
+   together, every spare branch capped.
 
 Sealed for later mornings (defined and unit-tested, not yet live):
 cracked gutters that leak pressure, delicate pots that drown on two
@@ -46,6 +55,7 @@ feeds, and a storm gust that turns one loose gutter mid-rain.
 ![Menu over the rainy glasshouse](docs/screenshots/menu-1280x720.png)
 ![First Rain](docs/screenshots/gameplay-1280x720.png)
 ![Two Thirsts](docs/screenshots/glasshouse3-1280x720.png)
+![The Morning Round](docs/screenshots/glasshouse6-1280x720.png)
 ![The rain falls](docs/screenshots/rain-flow3-1280x720.png)
 
 ## Tech

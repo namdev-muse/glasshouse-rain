@@ -1,4 +1,4 @@
-// The Glasshouse Rain v0.1.0 — browser shell over the pure sim in
+// The Glasshouse Rain v0.2.0 — browser shell over the pure sim in
 // physics.js. Canvas 2D, no build step, no CDN. Victorian glasshouse
 // at dawn rain: deep teal ironwork, terracotta, sage, amber lantern
 // light, rain-streaked panes. The flow path is never previewed —
@@ -572,6 +572,23 @@ function drawGutter(lay, tile, index, t) {
     drawChannel(cell * 0.05, 'rgba(230,250,245,0.75)', [cell * 0.10, cell * 0.16]);
     ctx.restore();
   }
+  // cap spout: a brass stopper ball seals the dead end;
+  // cross gutter: four diagonal rivets mark the pour-every-way insert
+  if (tile.type === 'cap') {
+    const stopper = ctx.createRadialGradient(cx - r * 0.12, cy - r * 0.12, 1, cx, cy, r * 0.34);
+    stopper.addColorStop(0, '#f0d493'); stopper.addColorStop(0.6, '#c9a45c'); stopper.addColorStop(1, '#7a5c22');
+    ctx.fillStyle = stopper;
+    ctx.beginPath(); ctx.arc(cx, cy, r * 0.34, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(60,42,10,0.8)'; ctx.lineWidth = 1.6; ctx.stroke();
+  }
+  if (tile.type === 'cross') {
+    ctx.fillStyle = '#e3c078';
+    for (const [dx, dy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+      ctx.beginPath();
+      ctx.arc(cx + dx * r * 0.62, cy + dy * r * 0.62, r * 0.09, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
   // centre hub + direction notch
   ctx.fillStyle = tile.fixed ? '#39463f' : '#8a6a2c';
   ctx.beginPath(); ctx.arc(cx, cy, cell * 0.085, 0, Math.PI * 2); ctx.fill();
@@ -801,6 +818,74 @@ function drawPlant(cx, baseY, cell, kind, droop, t) {
     ctx.beginPath(); ctx.arc(x, y, r * 0.34, 0, Math.PI * 2); ctx.fill();
   };
   const lift = (1 - droop) * cell * 0.05;
+  if (kind === 'palm') {
+    // arching fronds from a short crown shaft
+    ctx.strokeStyle = '#6b4a2a'; ctx.lineWidth = cell * 0.07; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(cx, baseY); ctx.lineTo(cx + sway * 0.5, baseY - cell * 0.22); ctx.stroke();
+    for (let i = 0; i < 7; i++) {
+      const ang = -Math.PI / 2 + (i - 3) * 0.42;
+      const len = cell * (0.78 - Math.abs(i - 3) * 0.07);
+      const tipX = cx + Math.cos(ang) * len + sway;
+      const tipY = baseY - cell * 0.22 + Math.sin(ang) * len * 0.62 + droop * cell * 0.22;
+      ctx.strokeStyle = i % 2 ? green : greenHi; ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(cx, baseY - cell * 0.22);
+      ctx.quadraticCurveTo(cx + Math.cos(ang) * len * 0.6, baseY - cell * 0.22 + Math.sin(ang) * len * 0.75, tipX, tipY);
+      ctx.stroke();
+      ctx.lineWidth = 1.4;
+      for (let k = 2; k <= 5; k++) {
+        const f = k / 6;
+        const px = cx + (tipX - cx) * f, py = (baseY - cell * 0.22) + (tipY - baseY + cell * 0.22) * f;
+        ctx.beginPath();
+        ctx.moveTo(px, py); ctx.lineTo(px - cell * 0.05, py + cell * 0.07);
+        ctx.moveTo(px, py); ctx.lineTo(px + cell * 0.05, py + cell * 0.07);
+        ctx.stroke();
+      }
+    }
+    return;
+  }
+  if (kind === 'citrus') {
+    // glossy dark leaves with round amber fruit
+    for (const [dx, dy, r] of [[-0.2, -0.3, 0.085], [0.02, -0.44, 0.095], [0.22, -0.28, 0.08], [-0.06, -0.2, 0.07], [0.14, -0.38, 0.065]]) {
+      const x = cx + dx * cell + sway, y = baseY + dy * cell - lift + droop * cell * 0.06;
+      const fruit = ctx.createRadialGradient(x - r * cell * 0.35, y - r * cell * 0.35, 1, x, y, r * cell);
+      fruit.addColorStop(0, droop > 0.6 ? '#d9b06a' : '#f6b73c');
+      fruit.addColorStop(1, droop > 0.6 ? '#a87f3e' : '#dd7f1e');
+      ctx.fillStyle = fruit;
+      ctx.beginPath(); ctx.arc(x, y, r * cell, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = greenHi;
+      ctx.beginPath(); ctx.ellipse(x + r * cell * 0.5, y - r * cell * 0.95, r * cell * 0.55, r * cell * 0.28, -0.6, 0, Math.PI * 2); ctx.fill();
+    }
+    return;
+  }
+  if (kind === 'rose') {
+    // thorny stems, spiral blooms
+    for (const [dx, dy] of [[-0.2, -0.34], [0.04, -0.46], [0.24, -0.3]]) {
+      const x = cx + dx * cell + sway, y = baseY + dy * cell - lift + droop * cell * 0.07;
+      ctx.strokeStyle = green; ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.moveTo(cx, baseY);
+      ctx.quadraticCurveTo(cx + dx * cell * 0.3, baseY - cell * 0.22, x, y); ctx.stroke();
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(cx + dx * cell * 0.45, baseY - cell * 0.18);
+      ctx.lineTo(cx + dx * cell * 0.45 + cell * 0.045, baseY - cell * 0.13);
+      ctx.stroke();
+      const r = cell * 0.105;
+      ctx.fillStyle = droop > 0.6 ? '#b57d8a' : '#c22e4e';
+      ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = droop > 0.6 ? '#8a5a66' : '#7e1a34'; ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      for (let a = 0; a <= Math.PI * 4.2; a += 0.35) {
+        const rr = r * (1 - a / (Math.PI * 5.2));
+        const px = x + Math.cos(a) * rr, py = y + Math.sin(a) * rr * 0.92;
+        if (a === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+      ctx.fillStyle = 'rgba(255,214,224,0.75)';
+      ctx.beginPath(); ctx.arc(x - r * 0.35, y - r * 0.4, r * 0.22, 0, Math.PI * 2); ctx.fill();
+    }
+    return;
+  }
   if (kind === 'cyclamen') {
     for (const [dx, dy] of [[-0.16, -0.34], [0.05, -0.42], [0.2, -0.30]]) {
       const x = cx + dx * cell + sway, y = baseY + dy * cell - lift + droop * cell * 0.08;
@@ -926,7 +1011,7 @@ function buildMenu() {
     card.querySelector('h3').textContent = level.name;
     card.querySelector('.card-house').textContent = level.house;
     card.querySelector('.card-meta').textContent = locked
-      ? 'Water the glasshouse before to open this door.'
+      ? 'Water the glasshouse before this one to open its door.'
       : `${level.pots.map((p) => p.name).join(' · ')} — par ${level.par} turns, ${level.budget} hands.`;
     if (!locked) card.addEventListener('click', () => { ensureAudio(); startLevel(i); });
     cards.appendChild(card);
@@ -1054,7 +1139,9 @@ function finishRain(result) {
     $('result-seal').textContent = '☂';
     $('result-seal').className = 'dry';
     $('result-title').textContent = 'The rain has fallen';
-    $('result-line').textContent = 'Not every pot drank. Turn the gutters another way and try the morning again — restarting is free.';
+    $('result-line').textContent = (result.dryPots.length === 0 && result.drownedPots.length === 0)
+      ? 'Every pot drank — but the rain was not clean. Cap the spare branches and try the morning again; restarting is free.'
+      : 'Not every pot drank. Turn the gutters another way and try the morning again — restarting is free.';
     const ul = $('result-reasons');
     ul.innerHTML = '';
     for (const reason of failReasons(result)) {

@@ -1,4 +1,4 @@
-// The Glasshouse Rain v0.1.0 — pure deterministic simulation.
+// The Glasshouse Rain v0.2.0 — pure deterministic simulation.
 // No DOM, no canvas, no Math.random: gutter rotation rules, named
 // denials, the rain flow, the exact BFS solver, and the three depth
 // systems (cracked gutters, delicate pots, the storm gust) defined
@@ -8,10 +8,13 @@
 // it 90 degrees clockwise and spends one of a limited "hands" budget.
 // Pressing RAIN releases water from the cistern; it flows tile to
 // tile through connected gutter openings. Every thirsty pot must
-// receive water in that one rain. There is no oracle: openings are
+// receive water in that one rain, and the rain must be CLEAN: not
+// a drop lost to the floor or the iron drain (M2 — this is what
+// makes cross gutters, cap spouts and drain decoys decisions).
+// There is no oracle: openings are
 // drawn truthfully, but the flow path is never shown before the rain.
 
-export const VERSION = '0.1.0';
+export const VERSION = '0.2.0';
 
 // Directions: 0 north, 1 east, 2 south, 3 west.
 export const DIRS = [
@@ -112,6 +115,100 @@ export const LEVELS = [
       { x: 5, y: 5, name: 'Azalea', plant: 'azalea' },
     ],
     drains: [{ x: 8, y: 6 }],
+  },
+  {
+    name: 'The Crossways', house: 'The Palm House', w: 9, h: 7,
+    par: 10, budget: 13, pressure: DEFAULT_PRESSURE,
+    hint: 'A cross gutter pours every way at once — plug the spare branch with a cap spout, and lose not a drop.',
+    source: { x: 0, y: 3, dir: 1 },
+    tiles: [
+      { x: 1, y: 3, type: 'straight', rot: 1 },
+      { x: 2, y: 3, type: 'straight', rot: 1 },
+      { x: 3, y: 3, type: 'cross', rot: 0 },
+      { x: 3, y: 2, type: 'straight', rot: 0 },
+      { x: 3, y: 1, type: 'elbow', rot: 0 },
+      { x: 4, y: 1, type: 'straight', rot: 1 },
+      { x: 3, y: 4, type: 'straight', rot: 1 },
+      { x: 3, y: 5, type: 'elbow', rot: 2 },
+      { x: 4, y: 5, type: 'straight', rot: 1 },
+      { x: 4, y: 3, type: 'cap', rot: 0 },
+      { x: 6, y: 3, type: 'elbow', rot: 0 },
+      { x: 7, y: 5, type: 'tee', rot: 1 },
+      { x: 6, y: 1, type: 'straight', rot: 0, fixed: true, name: 'the fixed iron gutter' },
+      { x: 7, y: 2, type: 'elbow', rot: 2 },
+      { x: 6, y: 5, type: 'straight', rot: 1 },
+    ],
+    pots: [
+      { x: 5, y: 1, name: 'Kentia Palm', plant: 'palm' },
+      { x: 5, y: 5, name: 'Parlour Palm', plant: 'palm' },
+    ],
+    drains: [{ x: 8, y: 6 }],
+  },
+  {
+    name: 'The Drain Decoy', house: 'The Citrus House', w: 10, h: 7,
+    par: 12, budget: 15, pressure: DEFAULT_PRESSURE,
+    hint: 'One branch of the first tee runs straight to the iron drain — turn the tee and cap that branch instead.',
+    source: { x: 0, y: 3, dir: 1 },
+    tiles: [
+      { x: 1, y: 3, type: 'straight', rot: 1 },
+      { x: 2, y: 3, type: 'tee', rot: 0 },
+      { x: 2, y: 2, type: 'cap', rot: 0 },
+      { x: 2, y: 4, type: 'straight', rot: 1 },
+      { x: 3, y: 3, type: 'straight', rot: 1 },
+      { x: 4, y: 3, type: 'elbow', rot: 2 },
+      { x: 4, y: 2, type: 'straight', rot: 0 },
+      { x: 4, y: 1, type: 'elbow', rot: 0 },
+      { x: 5, y: 1, type: 'straight', rot: 0 },
+      { x: 6, y: 1, type: 'tee', rot: 3 },
+      { x: 6, y: 2, type: 'straight', rot: 0 },
+      { x: 6, y: 3, type: 'elbow', rot: 3 },
+      { x: 7, y: 3, type: 'straight', rot: 1 },
+      { x: 8, y: 5, type: 'elbow', rot: 1 },
+      { x: 5, y: 5, type: 'straight', rot: 1 },
+      { x: 7, y: 5, type: 'elbow', rot: 2 },
+      { x: 8, y: 6, type: 'straight', rot: 0, fixed: true, name: 'the fixed iron gutter' },
+      { x: 9, y: 1, type: 'tee', rot: 2 },
+    ],
+    pots: [
+      { x: 7, y: 1, name: 'Meyer Lemon', plant: 'citrus' },
+      { x: 8, y: 3, name: 'Kumquat', plant: 'citrus' },
+    ],
+    drains: [{ x: 2, y: 5 }, { x: 9, y: 6 }],
+  },
+  {
+    name: 'The Morning Round', house: 'The Rose House', w: 10, h: 8,
+    par: 12, budget: 15, pressure: DEFAULT_PRESSURE,
+    hint: 'Three roses, one rain: cross and tee together — every spare branch capped, none to the drain.',
+    source: { x: 0, y: 4, dir: 1 },
+    tiles: [
+      { x: 1, y: 4, type: 'straight', rot: 1 },
+      { x: 2, y: 4, type: 'straight', rot: 0 },
+      { x: 3, y: 4, type: 'cross', rot: 0 },
+      { x: 3, y: 3, type: 'straight', rot: 0 },
+      { x: 3, y: 2, type: 'elbow', rot: 0 },
+      { x: 4, y: 2, type: 'straight', rot: 1 },
+      { x: 3, y: 5, type: 'straight', rot: 1 },
+      { x: 3, y: 6, type: 'elbow', rot: 3 },
+      { x: 4, y: 6, type: 'straight', rot: 1 },
+      { x: 4, y: 4, type: 'tee', rot: 0 },
+      { x: 4, y: 3, type: 'cap', rot: 0 },
+      { x: 5, y: 4, type: 'straight', rot: 1 },
+      { x: 6, y: 4, type: 'elbow', rot: 1 },
+      { x: 6, y: 5, type: 'straight', rot: 1 },
+      { x: 6, y: 6, type: 'elbow', rot: 3 },
+      { x: 7, y: 6, type: 'straight', rot: 0 },
+      { x: 7, y: 2, type: 'tee', rot: 1 },
+      { x: 8, y: 4, type: 'elbow', rot: 2 },
+      { x: 8, y: 7, type: 'straight', rot: 0, fixed: true, name: 'the fixed iron gutter' },
+      { x: 1, y: 1, type: 'elbow', rot: 1 },
+      { x: 8, y: 1, type: 'straight', rot: 1 },
+    ],
+    pots: [
+      { x: 5, y: 2, name: 'Damask Rose', plant: 'rose' },
+      { x: 5, y: 6, name: 'Musk Rose', plant: 'rose' },
+      { x: 8, y: 6, name: 'Bourbon Rose', plant: 'rose' },
+    ],
+    drains: [{ x: 4, y: 5 }, { x: 9, y: 7 }],
   },
 ];
 
@@ -239,6 +336,7 @@ export function simulate(level, rotations) {
         spills.push({ x, y, dir: d, kind: 'blocked' });
         continue;
       }
+      if (wet.has(nk)) continue; // already wet: the inlet, not a loss
       const cracked = level.tiles[ti].cracked;
       if (cell.pressure - 1 - (cracked ? CRACK_COST : 0) <= 0) {
         spills.push({ x, y, dir: d, kind: cracked ? 'cracked' : 'pressure',
@@ -269,8 +367,12 @@ export function simulate(level, rotations) {
     .sort((a, b) => a.steps - b.steps || a.index - b.index);
 
   return {
-    clear: dryPots.length === 0 && drownedPots.length === 0,
+    // Clean rain (M2): every pot drinks AND not a drop is lost.
+    clear: dryPots.length === 0 && drownedPots.length === 0 && spills.length === 0,
+    clean: spills.length === 0,
     pots, dryPots, drownedPots, wetTiles, spills, stormApplied,
+    crackedWet: wetTiles.filter((w) => level.tiles[w.index].cracked)
+      .map((w) => level.tiles[w.index].name || 'the cracked gutter'),
     rotationsAfterStorm: rots,
   };
 }
@@ -301,6 +403,9 @@ export function rotate(run, index) {
   if (tile.fixed) {
     return { ok: false, denied: `That gutter is fixed iron — it will not turn.` };
   }
+  if (tile.type === 'cross') {
+    return { ok: false, denied: 'A cross gutter is open every way — turning it changes nothing.' };
+  }
   if (run.handsUsed >= run.level.budget) {
     return { ok: false, denied: 'Your hands are spent — let it rain, or press R to begin again.' };
   }
@@ -330,6 +435,9 @@ export function failReasons(result) {
   if (kinds.has('cracked')) {
     const s = result.spills.find((sp) => sp.kind === 'cracked');
     reasons.push(`Water lost its pressure in ${s.tileName}.`);
+  } else if (kinds.has('pressure') && result.crackedWet && result.crackedWet.length) {
+    // The stream died downstream, but the pressure was lost in the crack.
+    reasons.push(`Water lost its pressure in ${result.crackedWet[0]}.`);
   } else if (kinds.has('pressure')) {
     reasons.push('The water ran out of pressure before it arrived.');
   }
@@ -340,28 +448,187 @@ export function failReasons(result) {
   return reasons;
 }
 
-// Exact BFS solver over legal turns (tests only, never shown to the
-// player): fewest hands that clear the glasshouse, or null.
+// Fast exact clear-checker: the same semantics as simulate()
+// (pressure, second-feed boost, cracked/delicate/storm, clean
+// rain) over precomputed arrays, so the solver can test hundreds
+// of thousands of rotation states. Equivalence with simulate() is
+// asserted in tests/smoke.js over seeded random rotations.
+function makeClearChecker(level) {
+  const nT = level.tiles.length, nP = level.pots.length;
+  const SRC = nT + nP, nC = SRC + 1;
+  const tileAt = new Map(level.tiles.map((t, i) => [key(t.x, t.y), i]));
+  const potAt = new Map(level.pots.map((pt, i) => [key(pt.x, pt.y), nT + i]));
+  const drainAt = new Set((level.drains || []).map((d) => key(d.x, d.y)));
+  const pos = [];
+  for (const t of level.tiles) pos.push([t.x, t.y]);
+  for (const pt of level.pots) pos.push([pt.x, pt.y]);
+  pos.push([level.source.x, level.source.y]);
+  // neighbour[cell*4+dir]: cell index, -1 floor, -2 drain
+  const neighbour = new Int16Array(nC * 4).fill(-1);
+  for (let c = 0; c < nC; c++) {
+    for (let d = 0; d < 4; d++) {
+      const k = key(pos[c][0] + DIRS[d].dx, pos[c][1] + DIRS[d].dy);
+      if (tileAt.has(k)) neighbour[c * 4 + d] = tileAt.get(k);
+      else if (potAt.has(k)) neighbour[c * 4 + d] = potAt.get(k);
+      else if (k === key(level.source.x, level.source.y)) neighbour[c * 4 + d] = SRC;
+      else if (drainAt.has(k)) neighbour[c * 4 + d] = -2;
+    }
+  }
+  const openMask = level.tiles.map((t) => [0, 1, 2, 3].map((r) =>
+    openingsFor(t.type, r).reduce((m, d) => m | (1 << d), 0)));
+  const stormIdx = level.storm
+    ? level.tiles.findIndex((t) => t.x === level.storm.x && t.y === level.storm.y) : -1;
+  const pressure0 = level.pressure ?? DEFAULT_PRESSURE;
+  const masks = new Int16Array(nC);
+  const pressure = new Float64Array(nC);
+  const steps = new Int16Array(nC);
+  const wet = new Uint8Array(nC);
+  const boosted = new Uint8Array(nC);
+  const wetList = new Int16Array(nC);
+
+  return function clears(rotations) {
+    for (let i = 0; i < nT; i++) {
+      let r = ((rotations[i] % 4) + 4) % 4;
+      if (i === stormIdx) r = (r + 1) % 4;
+      masks[i] = openMask[i][r];
+    }
+    for (let i = 0; i < nP; i++) masks[nT + i] = 0;
+    masks[SRC] = 1 << level.source.dir;
+    pressure.fill(0); steps.fill(32767); wet.fill(0); boosted.fill(0);
+    let nWet = 0;
+    wet[SRC] = 1; pressure[SRC] = pressure0; steps[SRC] = 0;
+    wetList[nWet++] = SRC;
+    const upstreamFeeds = (c) => {
+      let feeds = 0;
+      for (let d = 0; d < 4; d++) {
+        const nb = neighbour[c * 4 + d];
+        if (nb < 0 || !wet[nb] || steps[nb] !== steps[c] - 1) continue;
+        if (!(masks[nb] & (1 << opposite(d)))) continue;
+        const cracked = c < nT && level.tiles[c].cracked;
+        if (pressure[nb] - 1 - (cracked ? CRACK_COST : 0) > 0) feeds++;
+      }
+      return feeds;
+    };
+    for (let round = 0; round < 64; round++) {
+      let changed = false;
+      for (let wi = 0; wi < nWet; wi++) {
+        const c = wetList[wi];
+        for (let d = 0; d < 4; d++) {
+          if (!(masks[c] & (1 << d))) continue;
+          const nb = neighbour[c * 4 + d];
+          if (nb < 0 || nb === SRC) continue;
+          if (nb < nT && !(masks[nb] & (1 << opposite(d)))) continue;
+          const cracked = nb < nT && level.tiles[nb].cracked;
+          const delivered = pressure[c] - 1 - (cracked ? CRACK_COST : 0);
+          if (delivered <= 0) continue;
+          if (!wet[nb]) { wet[nb] = 1; wetList[nWet++] = nb; changed = true; }
+          if (delivered > pressure[nb]) { pressure[nb] = delivered; changed = true; }
+          if (steps[c] + 1 < steps[nb]) { steps[nb] = steps[c] + 1; changed = true; }
+        }
+      }
+      for (let wi = 0; wi < nWet; wi++) {
+        const c = wetList[wi];
+        if (c < nT && !boosted[c] && upstreamFeeds(c) >= 2) {
+          pressure[c] += FEED_BOOST; boosted[c] = 1; changed = true;
+        }
+      }
+      if (!changed) break;
+    }
+    // clean rain: no spill from any wet gutter (or the cistern)
+    for (let wi = 0; wi < nWet; wi++) {
+      const c = wetList[wi];
+      if (c >= nT && c !== SRC) continue; // pots do not spill
+      for (let d = 0; d < 4; d++) {
+        if (!(masks[c] & (1 << d))) continue;
+        const nb = neighbour[c * 4 + d];
+        if (nb === SRC) continue;
+        if (nb < 0) return false; // floor or drain
+        if (nb >= nT) { if (pressure[c] - 1 <= 0) return false; continue; }
+        if (!(masks[nb] & (1 << opposite(d)))) return false; // blocked
+        if (wet[nb]) continue; // already wet: the inlet, not a loss
+        const cracked = level.tiles[nb].cracked;
+        if (pressure[c] - 1 - (cracked ? CRACK_COST : 0) <= 0) return false;
+      }
+    }
+    for (let i = 0; i < nP; i++) {
+      const c = nT + i;
+      const feeds = wet[c] ? upstreamFeeds(c) : 0;
+      if (feeds < 1) return false;
+      if (level.pots[i].delicate && feeds >= 2) return false;
+    }
+    return true;
+  };
+}
+
+export function clears(level, rotations) {
+  return makeClearChecker(level)(rotations);
+}
+
+// Exact solver over legal turns (tests only, never shown to the
+// player): fewest hands that clear the glasshouse cleanly, or
+// null. BFS over rotation states of the tiles that can ever get
+// wet (the cistern's tile-adjacency component — a dry decoy far
+// from the run can never change the outcome, and fixed/cross
+// gutters cannot turn), states encoded as small integers.
 export function solve(level, fromRotations = null, maxHands = null) {
   const start = fromRotations ? fromRotations.slice() : initialRotations(level);
   const limit = maxHands ?? level.budget;
-  const norm = (rots) => rots.map((r, i) => r % TILE_PERIOD[level.tiles[i].type]).join(',');
-  const seen = new Map([[norm(start), { rots: start, path: [] }]]);
-  let frontier = [{ rots: start, path: [] }];
-  if (simulate(level, start).clear) return { hands: 0, path: [] };
+  const check = makeClearChecker(level);
+  if (check(start)) return { hands: 0, path: [] };
+  const tileAt = new Map(level.tiles.map((t, i) => [key(t.x, t.y), i]));
+  const relevant = new Set();
+  const stack = [];
+  // Component of every tile adjacent (through tiles) to the source
+  // cell: water can only ever reach these.
+  for (let d = 0; d < 4; d++) {
+    const i = tileAt.get(key(level.source.x + DIRS[d].dx, level.source.y + DIRS[d].dy));
+    if (i !== undefined && !relevant.has(i)) { relevant.add(i); stack.push(i); }
+  }
+  while (stack.length) {
+    const i = stack.pop(), t = level.tiles[i];
+    for (let d = 0; d < 4; d++) {
+      const j = tileAt.get(key(t.x + DIRS[d].dx, t.y + DIRS[d].dy));
+      if (j !== undefined && !relevant.has(j)) { relevant.add(j); stack.push(j); }
+    }
+  }
+  const vars = [...relevant].filter((i) =>
+    !level.tiles[i].fixed && level.tiles[i].type !== 'cross').sort((a, b) => a - b);
+  const periods = vars.map((i) => TILE_PERIOD[level.tiles[i].type]);
+  const rots = start.slice();
+  const encode = () => {
+    let k = 0;
+    for (let v = vars.length - 1; v >= 0; v--) k = k * 4 + (((rots[vars[v]] % periods[v]) + periods[v]) % periods[v]);
+    return k;
+  };
+  const startKey = encode();
+  const parent = new Map([[startKey, -1]]); // key -> prevKey * 64 + varIndex
+  let frontier = [startKey];
   for (let depth = 1; depth <= limit; depth++) {
     const next = [];
-    for (const node of frontier) {
-      for (let i = 0; i < level.tiles.length; i++) {
-        if (level.tiles[i].fixed) continue;
-        const rots = node.rots.slice();
-        rots[i] = (rots[i] + 1) % 4;
-        const k = norm(rots);
-        if (seen.has(k)) continue;
-        const path = [...node.path, i];
-        if (simulate(level, rots).clear) return { hands: depth, path };
-        seen.set(k, { rots, path });
-        next.push({ rots, path });
+    for (const nodeKey of frontier) {
+      // decode into rots
+      let k = nodeKey;
+      for (let v = 0; v < vars.length; v++) { rots[vars[v]] = k % 4; k = Math.floor(k / 4); }
+      for (let v = 0; v < vars.length; v++) {
+        const i = vars[v];
+        const before = rots[i];
+        rots[i] = (before + 1) % periods[v];
+        const nk = encode();
+        if (!parent.has(nk)) {
+          parent.set(nk, nodeKey * 64 + v);
+          if (check(rots)) {
+            const path = [];
+            let at = nk;
+            while (parent.get(at) !== -1) {
+              const p = parent.get(at);
+              path.unshift(vars[p % 64]);
+              at = Math.floor(p / 64);
+            }
+            return { hands: depth, path };
+          }
+          next.push(nk);
+        }
+        rots[i] = before;
       }
     }
     frontier = next;
