@@ -1,5 +1,39 @@
 # Devlog
 
+## v0.4.0 — M4: the depth systems bind live (2026-12-21)
+
+- The three sealed systems unseal one storm-dusk house at a time.
+  House 10, **The Cracked Merge** (Heather, par 17): the merge
+  gutter is cracked and leaks pressure, so the clean-rain instinct
+  to cap a spare branch starves every pot — both branches must
+  stay open and join, and the joined stream's boost is what
+  carries the rain. House 11, **One Feed Only** (Myrtle, par 18):
+  the Variegated Myrtle is delicate and drowns on the tempting
+  north+south split, while the cracked merge upstream still wants
+  both branches — join early, feed her once. House 12, **The
+  Storm Glasshouse** (Jasmine, par 19): cracked merge, delicate
+  Star Jasmine, and the gust, which turns the loose elbow by the
+  jasmine one quarter clockwise as the rain falls; the winning
+  line leaves it one turn shy of true, and the naive true-looking
+  line is broken by name. The dusk houses were rebuilt around the
+  systems (the M3 Long Dusk / Iron Caps layouts retired); pars
+  stay 17/18/19 with two spare hands late.
+- Binding is proven on the live houses in `tests/smoke.js`, not
+  just in toy proofs: the one-feed attempt leaves pots dry and
+  names the cracked merge gutter, and wets every pot with the
+  crack removed; the split feed drowns the delicate pot and
+  clears a hardy one; the compensated line fails in calm air
+  while the naive line clears there. Solver-certified pars,
+  random bot 0.00% everywhere, spam/no-input fail.
+- Systems read in a still screenshot: branching crack with a rust
+  weep and a pre-rain drip, porcelain rim + white twine bow on
+  delicate pots (named "(delicate — one feed)" on the label),
+  dashed amber ring + wind swirl on the loose gutter, which
+  visibly turns under the gust mid-rain with a named toast. Menu
+  chips name the house each system arrives in; the plant label
+  chips only the systems live in that house.
+
+
 ## v0.3.0 — M3: the full dozen (2026-12-21)
 
 - Twelve glasshouses: six new houses (Iron Maze, Counted Turns, Cap
