@@ -1,5 +1,30 @@
 # Devlog
 
+## v0.5.0 — M5: the PEAK graphics + menu max-out (2026-12-21)
+
+- Display owns this milestone; no sim, par or layout changes.
+  The bench is timber now, not checkerboard: one weathered plank
+  per row with grain, knots, staggered plank-end seams and nail
+  heads, iron corner brackets bolted over the frame, a lit front
+  lip. Empty bench cells dress the scene — seedlings, mossy
+  stones, fallen leaves, terracotta shards, twine coils, spare
+  plant labels. Gutter inserts carry verdigris patina, a lit and
+  shadowed groove lip inside every channel, flared brass mouths
+  where channels leave the tile, and rust weeping from locked
+  hubs. The cistern blooms with verdigris and its gauge gains
+  tick marks; pots get kiln speckle and a rain sheen once watered.
+- The glasshouse deepens: condensation droplets on every pane, a
+  clipped hedge scalloping the garden, stone floor slabs with a
+  wet sheen. Portrait earns its height — hanging planters with
+  trailing stems above the bench, spare pots and the watering can
+  silhouetted on the floor below, the board centred between them.
+- Juice is legibility: brass dust off a turning insert, a splash
+  and plink the moment water reaches each pot, spray from a
+  cracked gutter under pressure, leaves riding the storm gust,
+  the wax seal stamping onto the result card, seed packets with
+  dawn/morning/dusk spines, and the whole board — all twelve
+  packets — fitting a 720p desktop without scrolling.
+
 ## v0.4.0 — M4: the depth systems bind live (2026-12-21)
 
 - The three sealed systems unseal one storm-dusk house at a time.
