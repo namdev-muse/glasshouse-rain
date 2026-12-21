@@ -1,4 +1,4 @@
-// The Glasshouse Rain v0.2.0 — browser shell over the pure sim in
+// The Glasshouse Rain v0.3.0 — browser shell over the pure sim in
 // physics.js. Canvas 2D, no build step, no CDN. Victorian glasshouse
 // at dawn rain: deep teal ironwork, terracotta, sage, amber lantern
 // light, rain-streaked panes. The flow path is never previewed —
@@ -134,7 +134,7 @@ function boardLayout() {
   const level = LEVELS[levelIndex];
   const labelW = W > 980 && W > H ? 280 : 0;
   const availW = W - labelW - 48;
-  const availH = H - 76 /* hud */ - 92 /* bottom bar */;
+  const availH = H - 76 /* hud */ - 108 /* bottom bar + pot tags */;
   const cell = Math.max(34, Math.min(availW / level.w, availH / level.h, 124));
   const bw = cell * level.w, bh = cell * level.h;
   const ox = labelW + (W - labelW - bw) / 2;
@@ -152,34 +152,60 @@ const glassDrops = Array.from({ length: 90 }, (_, i) => ({
   speed: 0.008 + hash(i, 13) * 0.03, w: 0.8 + hash(i, 17) * 1.6,
 }));
 
-// ---------- background: dawn through rain-streaked panes ----------
+// ---------- background: the day relights the glasshouse ----------
+// Dawn (houses 1-3) -> morning (4-9) -> storm dusk (10-12): the
+// scene itself is the progression, not a HUD number. The menu
+// relights with the furthest house opened.
+const LIGHTS = {
+  dawn: {
+    sky: ['#16383d', '#2c5a58', '#7d9276', '#d9a45e', '#8a5f3a'],
+    glow: '255,196,110', glowA: 0.55, hill: 'rgba(24,54,50,0.55)',
+    tree: 'rgba(16,42,40,0.7)', lantern: 0.5, rainA: 0.5,
+  },
+  morning: {
+    sky: ['#2a5a63', '#4d8577', '#a9bd8a', '#ecc987', '#a97c4a'],
+    glow: '255,224,150', glowA: 0.62, hill: 'rgba(38,74,58,0.5)',
+    tree: 'rgba(24,58,46,0.66)', lantern: 0.34, rainA: 0.42,
+  },
+  dusk: {
+    sky: ['#101c2e', '#24384a', '#4a5a63', '#b0703f', '#4a3226'],
+    glow: '240,150,80', glowA: 0.4, hill: 'rgba(14,26,34,0.66)',
+    tree: 'rgba(8,18,24,0.82)', lantern: 0.78, rainA: 0.62,
+  },
+};
+function currentLight() {
+  if (screen === 'play') return LIGHTS[LEVELS[levelIndex].light] || LIGHTS.dawn;
+  const open = unlockedCount();
+  return open > 9 ? LIGHTS.dusk : open > 3 ? LIGHTS.morning : LIGHTS.dawn;
+}
 function drawBackground(t) {
+  const light = currentLight();
   const sky = ctx.createLinearGradient(0, 0, 0, H);
-  sky.addColorStop(0, '#16383d');
-  sky.addColorStop(0.38, '#2c5a58');
-  sky.addColorStop(0.66, '#7d9276');
-  sky.addColorStop(0.85, '#d9a45e');
-  sky.addColorStop(1, '#8a5f3a');
+  sky.addColorStop(0, light.sky[0]);
+  sky.addColorStop(0.38, light.sky[1]);
+  sky.addColorStop(0.66, light.sky[2]);
+  sky.addColorStop(0.85, light.sky[3]);
+  sky.addColorStop(1, light.sky[4]);
   ctx.fillStyle = sky;
   ctx.fillRect(0, 0, W, H);
 
-  // dawn glow, low and to the east
+  // sun glow, low and to the east, sinking as the day storms over
   const glow = ctx.createRadialGradient(W * 0.78, H * 0.72, 10, W * 0.78, H * 0.72, H * 0.75);
-  glow.addColorStop(0, 'rgba(255,196,110,0.55)');
-  glow.addColorStop(0.4, 'rgba(232,169,78,0.18)');
-  glow.addColorStop(1, 'rgba(232,169,78,0)');
+  glow.addColorStop(0, `rgba(${light.glow},${light.glowA})`);
+  glow.addColorStop(0.4, `rgba(${light.glow},${light.glowA * 0.33})`);
+  glow.addColorStop(1, `rgba(${light.glow},0)`);
   ctx.fillStyle = glow;
   ctx.fillRect(0, 0, W, H);
 
   // distant garden: hill + tree silhouettes through the glass
-  ctx.fillStyle = 'rgba(24,54,50,0.55)';
+  ctx.fillStyle = light.hill;
   ctx.beginPath();
   ctx.moveTo(0, H * 0.74);
   for (let x = 0; x <= W; x += W / 24) {
     ctx.lineTo(x, H * (0.70 + 0.05 * Math.sin(x / W * 5.2 + 1.3)));
   }
   ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.closePath(); ctx.fill();
-  ctx.fillStyle = 'rgba(16,42,40,0.7)';
+  ctx.fillStyle = light.tree;
   for (let i = 0; i < 14; i++) {
     const tx = (i + 0.5) / 14 * W + (hash(i, 21) - 0.5) * 60;
     const th = Math.min(H * (0.10 + hash(i, 23) * 0.10), W * 0.17);
@@ -239,7 +265,7 @@ function drawBackground(t) {
     const x = d.x * W, y = d.y * H, len = Math.min(d.len * H, 95);
     const grad = ctx.createLinearGradient(x, y - len, x, y);
     grad.addColorStop(0, 'rgba(200,230,225,0)');
-    grad.addColorStop(1, 'rgba(200,230,225,0.5)');
+    grad.addColorStop(1, `rgba(200,230,225,${light.rainA})`);
     ctx.strokeStyle = grad;
     ctx.lineWidth = d.w;
     ctx.beginPath(); ctx.moveTo(x, y - len); ctx.lineTo(x, y); ctx.stroke();
@@ -255,7 +281,7 @@ function drawBackground(t) {
     ctx.beginPath(); ctx.moveTo(W * fx, 0); ctx.quadraticCurveTo(W * fx + sway * 0.4, y / 2, x, y); ctx.stroke();
     const flicker = save.settings.flash ? 1 : 0.9 + 0.1 * Math.sin(t / 90 + fx * 40);
     const halo = ctx.createRadialGradient(x, y + 16 * s, 2, x, y + 16 * s, 95 * s);
-    halo.addColorStop(0, `rgba(255,190,95,${0.5 * flicker})`);
+    halo.addColorStop(0, `rgba(255,190,95,${light.lantern * flicker})`);
     halo.addColorStop(1, 'rgba(255,190,95,0)');
     ctx.fillStyle = halo;
     ctx.fillRect(x - 100 * s, y - 84 * s, 200 * s, 200 * s);
@@ -670,11 +696,17 @@ function drawCistern(lay, level, t) {
   if (!run || !run.rained) drawDrip(ex, ey, cell * 0.8, t, 41);
   // name plate
   ctx.fillStyle = '#f3e8cf';
-  const pw = w * 0.62, ph = cell * 0.16;
+  const pw = w * 0.74, ph = cell * 0.16;
   roundRect(cx - pw / 2 + w * 0.14, y + h * 0.46, pw, ph, 3); ctx.fill();
   ctx.strokeStyle = '#8a6a2c'; ctx.lineWidth = 1.2; ctx.stroke();
   ctx.fillStyle = '#43351d';
-  ctx.font = `700 ${Math.max(8, cell * 0.105)}px Georgia, serif`;
+  let plateFont = Math.max(8, cell * 0.105);
+  ctx.font = `700 ${plateFont}px Georgia, serif`;
+  const plateTextW = ctx.measureText('CISTERN').width;
+  if (plateTextW > pw - 6) {
+    plateFont *= (pw - 6) / plateTextW;
+    ctx.font = `700 ${plateFont}px Georgia, serif`;
+  }
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillText('CISTERN', cx + w * 0.14, y + h * 0.46 + ph / 2 + 0.5);
 }
@@ -751,6 +783,11 @@ function drawPot(lay, pot, index, t) {
   ctx.font = `italic 600 ${Math.max(10, Math.min(14, cell * 0.135))}px Georgia, serif`;
   const label = pot.name;
   const tw = Math.min(cell * 1.28, ctx.measureText(label).width + 16);
+  const labelW = ctx.measureText(label).width;
+  if (labelW > tw - 10) {
+    const base = Math.max(10, Math.min(14, cell * 0.135));
+    ctx.font = `italic 600 ${base * (tw - 10) / labelW}px Georgia, serif`;
+  }
   const tx = cx - tw / 2, ty = topY + ph + cell * 0.10;
   ctx.strokeStyle = 'rgba(169,141,85,0.9)'; ctx.lineWidth = 1.4;
   ctx.beginPath(); ctx.moveTo(cx, topY + ph * 0.55); ctx.lineTo(cx, ty); ctx.stroke();
@@ -886,6 +923,129 @@ function drawPlant(cx, baseY, cell, kind, droop, t) {
     }
     return;
   }
+  if (kind === 'camellia' || kind === 'myrtle' || kind === 'jasmine') {
+    // glossy evergreen mound (already drawn) with authored blooms:
+    // camellia layered rosettes, myrtle white puffs, jasmine stars
+    const spots = [[-0.2, -0.3], [0.02, -0.44], [0.22, -0.28], [-0.08, -0.18], [0.14, -0.38]];
+    for (const [dx, dy] of spots) {
+      const x = cx + dx * cell + sway, y = baseY + dy * cell - lift + droop * cell * 0.06;
+      if (kind === 'camellia') {
+        const r = cell * 0.095;
+        for (let ring = 0; ring < 2; ring++) {
+          ctx.fillStyle = droop > 0.6
+            ? (ring ? '#c9a3ad' : '#b58a96') : (ring ? '#f2c9d4' : '#d94f70');
+          for (let p = 0; p < 6; p++) {
+            const a = p / 6 * Math.PI * 2 + ring * 0.5;
+            ctx.beginPath();
+            ctx.ellipse(x + Math.cos(a) * r * (0.62 - ring * 0.3),
+              y + Math.sin(a) * r * (0.62 - ring * 0.3),
+              r * (0.52 - ring * 0.16), r * (0.38 - ring * 0.1), a, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+        ctx.fillStyle = '#f2d06b';
+        ctx.beginPath(); ctx.arc(x, y, r * 0.26, 0, Math.PI * 2); ctx.fill();
+      } else if (kind === 'myrtle') {
+        ctx.strokeStyle = 'rgba(253,246,230,0.9)'; ctx.lineWidth = 1.3;
+        for (let p = 0; p < 9; p++) {
+          const a = p / 9 * Math.PI * 2;
+          ctx.beginPath(); ctx.moveTo(x, y);
+          ctx.lineTo(x + Math.cos(a) * cell * 0.055, y + Math.sin(a) * cell * 0.055);
+          ctx.stroke();
+        }
+        ctx.fillStyle = droop > 0.6 ? '#e6dcc4' : '#fff8ea';
+        ctx.beginPath(); ctx.arc(x, y, cell * 0.032, 0, Math.PI * 2); ctx.fill();
+      } else {
+        ctx.fillStyle = droop > 0.6 ? '#ddd6c2' : '#fffdf4';
+        for (let p = 0; p < 5; p++) {
+          const a = p / 5 * Math.PI * 2 - Math.PI / 2;
+          ctx.beginPath();
+          ctx.ellipse(x + Math.cos(a) * cell * 0.05, y + Math.sin(a) * cell * 0.05,
+            cell * 0.055, cell * 0.024, a, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.fillStyle = '#e8a94e';
+        ctx.beginPath(); ctx.arc(x, y, cell * 0.02, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+    return;
+  }
+  if (kind === 'fig') {
+    // big lobed leaves and purple figs on a woody stem
+    ctx.strokeStyle = '#6b4a2a'; ctx.lineWidth = cell * 0.055; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(cx, baseY);
+    ctx.quadraticCurveTo(cx + sway * 0.4, baseY - cell * 0.24, cx + sway, baseY - cell * 0.4);
+    ctx.stroke();
+    for (const [dx, dy, rot] of [[-0.24, -0.34, -0.7], [0.0, -0.5, 0], [0.25, -0.36, 0.7], [-0.13, -0.2, -0.4], [0.15, -0.22, 0.4]]) {
+      const x = cx + dx * cell + sway, y = baseY + dy * cell - lift + droop * cell * 0.07;
+      ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
+      ctx.fillStyle = droop > 0.6 ? '#6d8a5c' : '#2f6b3a';
+      for (let lobe = -2; lobe <= 2; lobe++) {
+        ctx.beginPath();
+        ctx.ellipse(lobe * cell * 0.045, -cell * (0.1 - Math.abs(lobe) * 0.018),
+          cell * 0.042, cell * (0.11 - Math.abs(lobe) * 0.02), lobe * 0.42, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+    for (const [dx, dy] of [[-0.17, -0.24], [0.1, -0.34], [0.2, -0.16]]) {
+      const x = cx + dx * cell + sway, y = baseY + dy * cell - lift + droop * cell * 0.06;
+      const fig = ctx.createRadialGradient(x - 2, y - 3, 1, x, y, cell * 0.06);
+      fig.addColorStop(0, droop > 0.6 ? '#9a7d96' : '#7a4a72');
+      fig.addColorStop(1, droop > 0.6 ? '#6d5570' : '#4a2a48');
+      ctx.fillStyle = fig;
+      ctx.beginPath(); ctx.ellipse(x, y, cell * 0.048, cell * 0.062, 0.15, 0, Math.PI * 2); ctx.fill();
+    }
+    return;
+  }
+  if (kind === 'vine') {
+    // curling tendrils and a hanging grape cluster
+    ctx.strokeStyle = '#6b4a2a'; ctx.lineWidth = cell * 0.05; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(cx, baseY);
+    ctx.quadraticCurveTo(cx - cell * 0.1 + sway, baseY - cell * 0.26, cx + sway, baseY - cell * 0.42);
+    ctx.stroke();
+    ctx.strokeStyle = greenHi; ctx.lineWidth = 1.8;
+    for (const [dx, dy, dir] of [[-0.22, -0.4, -1], [0.24, -0.44, 1]]) {
+      const x = cx + dx * cell + sway, y = baseY + dy * cell - lift + droop * cell * 0.06;
+      ctx.beginPath();
+      for (let a = 0; a <= Math.PI * 3.4; a += 0.3) {
+        const r = cell * 0.075 * (1 - a / (Math.PI * 4.2));
+        const px = x + Math.cos(a * dir) * r, py = y + Math.sin(a * dir) * r;
+        if (a === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+    }
+    for (const [dx, dy] of [[-0.05, -0.3], [0.07, -0.32], [0.01, -0.22], [-0.09, -0.2], [0.1, -0.21], [0.0, -0.13]]) {
+      const x = cx + dx * cell + sway, y = baseY + dy * cell - lift + droop * cell * 0.05;
+      const grape = ctx.createRadialGradient(x - 2, y - 2, 1, x, y, cell * 0.055);
+      grape.addColorStop(0, droop > 0.6 ? '#a08bb0' : '#8a6aa8');
+      grape.addColorStop(1, droop > 0.6 ? '#6d5a80' : '#4e3670');
+      ctx.fillStyle = grape;
+      ctx.beginPath(); ctx.arc(x, y, cell * 0.052, 0, Math.PI * 2); ctx.fill();
+    }
+    return;
+  }
+  if (kind === 'heather') {
+    // wiry stems tipped with purple bell spikes
+    for (let i = 0; i < 11; i++) {
+      const dx = (i - 5) * 0.045;
+      const topY = baseY - cell * (0.34 + hash(i, 9) * 0.18) - lift + droop * cell * 0.08;
+      const x = cx + dx * cell + sway;
+      ctx.strokeStyle = green; ctx.lineWidth = 1.7;
+      ctx.beginPath(); ctx.moveTo(cx + dx * cell * 0.4, baseY);
+      ctx.quadraticCurveTo(x, (baseY + topY) / 2, x + dx * cell * 0.5, topY);
+      ctx.stroke();
+      for (let b = 0; b < 5; b++) {
+        const f = b / 5;
+        ctx.fillStyle = droop > 0.6 ? '#b08bb0' : (b % 2 ? '#a85aa0' : '#c97ab8');
+        ctx.beginPath();
+        ctx.ellipse(x + dx * cell * 0.5 + (b % 2 ? 3.4 : -3.4), topY + f * cell * 0.13,
+          cell * 0.026, cell * 0.036, b % 2 ? 0.5 : -0.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    return;
+  }
   if (kind === 'cyclamen') {
     for (const [dx, dy] of [[-0.16, -0.34], [0.05, -0.42], [0.2, -0.30]]) {
       const x = cx + dx * cell + sway, y = baseY + dy * cell - lift + droop * cell * 0.08;
@@ -994,10 +1154,29 @@ function refreshHud() {
   }
 }
 
+const MENU_GROUPS = [
+  { light: 'dawn', title: 'The dawn houses' },
+  { light: 'morning', title: 'The morning houses' },
+  { light: 'dusk', title: 'The storm-dusk houses' },
+];
 function buildMenu() {
   const cards = $('menu-cards');
   cards.innerHTML = '';
+  let groupEl = null, groupLight = null;
   LEVELS.forEach((level, i) => {
+    if (level.light !== groupLight) {
+      groupLight = level.light;
+      const group = MENU_GROUPS.find((g) => g.light === groupLight);
+      const wrap = document.createElement('div');
+      wrap.className = 'menu-group';
+      const head = document.createElement('div');
+      head.className = 'group-title';
+      head.textContent = group ? group.title : groupLight;
+      groupEl = document.createElement('div');
+      groupEl.className = 'group-cards';
+      wrap.append(head, groupEl);
+      cards.appendChild(wrap);
+    }
     const locked = i >= unlockedCount();
     const card = document.createElement('button');
     card.className = 'card' + (locked ? ' locked' : '');
@@ -1014,7 +1193,7 @@ function buildMenu() {
       ? 'Water the glasshouse before this one to open its door.'
       : `${level.pots.map((p) => p.name).join(' · ')} — par ${level.par} turns, ${level.budget} hands.`;
     if (!locked) card.addEventListener('click', () => { ensureAudio(); startLevel(i); });
-    cards.appendChild(card);
+    groupEl.appendChild(card);
   });
   const sys = $('menu-systems');
   sys.innerHTML = '';

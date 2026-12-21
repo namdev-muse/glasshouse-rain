@@ -1,4 +1,4 @@
-/* The Glasshouse Rain v0.2.0 — custom UI kit: seed-packet cards,
+/* The Glasshouse Rain v0.3.0 — custom UI kit: seed-packet cards,
    twine-tied plant labels, brass-and-iron buttons, parchment.
    Palette: deep teal ironwork, terracotta, sage, amber lantern. */
 :root {
@@ -152,11 +152,21 @@ button:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
   background: linear-gradient(180deg, var(--brass-hi), var(--brass) 55%, #8a6a2c);
   border: 1px solid #5d4718;
 }
-#menu-cards {
-  display: flex; gap: 16px; justify-content: center; flex-wrap: wrap; margin: 22px 0 6px;
+#menu-cards { margin: 18px 0 6px; text-align: left; }
+.menu-group { margin-bottom: 16px; }
+.group-title {
+  font-size: 12px; letter-spacing: .3em; text-transform: uppercase;
+  color: var(--terra); margin: 0 2px 9px;
+  display: flex; align-items: center; gap: 12px;
+}
+.group-title::after {
+  content: ''; flex: 1; border-top: 1px dashed #b39b62;
+}
+.group-cards {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 13px;
 }
 .card {
-  width: 216px; text-align: left; cursor: pointer; position: relative;
+  width: auto; text-align: left; cursor: pointer; position: relative;
   background: linear-gradient(180deg, #fbf3da, #efe0ba);
   border: 1.5px solid #a98d55; border-radius: 8px;
   outline: 1px dashed rgba(122,96,52,.55); outline-offset: -6px;
@@ -172,7 +182,8 @@ button:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
 .card .card-meta { margin-top: 9px; font-size: 12.5px; color: #4a3d28; line-height: 1.5; }
 .card .card-seal {
   position: absolute; right: 10px; top: 10px; width: 34px; height: 34px;
-  border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  border-radius: 47% 53% 52% 48% / 55% 46% 54% 45%;
+  display: flex; align-items: center; justify-content: center;
   font-weight: 700; font-size: 16px; color: #fdf3da;
   background: radial-gradient(circle at 35% 30%, #c96a44, #8f3d20 70%);
   box-shadow: inset 0 0 0 2px rgba(253,243,218,.5), 0 3px 7px rgba(0,0,0,.35);
@@ -198,7 +209,8 @@ button:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
 }
 @keyframes card-in { from { transform: translateY(16px) scale(.96); opacity: 0; } }
 #result-seal {
-  width: 64px; height: 64px; margin: 0 auto 8px; border-radius: 50%;
+  width: 64px; height: 64px; margin: 0 auto 8px;
+  border-radius: 47% 53% 52% 48% / 55% 46% 54% 45%;
   display: flex; align-items: center; justify-content: center;
   font-size: 30px; font-weight: 700; color: #fdf3da;
   background: radial-gradient(circle at 35% 30%, #c96a44, #8f3d20 70%);
@@ -212,6 +224,9 @@ button:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
 #result-buttons { margin-top: 18px; display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
 #btn-resume { margin-top: 16px; font-size: 16px; padding: 11px 28px; }
 
+@media (max-width: 640px) {
+  .group-cards { grid-template-columns: repeat(2, 1fr); }
+}
 @media (max-width: 900px) {
   #label { width: 178px; left: 12px; top: 118px; padding: 16px 13px 10px; }
   #label-hint { font-size: 12px; }

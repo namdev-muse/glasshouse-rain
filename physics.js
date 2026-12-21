@@ -1,4 +1,4 @@
-// The Glasshouse Rain v0.2.0 — pure deterministic simulation.
+// The Glasshouse Rain v0.3.0 — pure deterministic simulation.
 // No DOM, no canvas, no Math.random: gutter rotation rules, named
 // denials, the rain flow, the exact BFS solver, and the three depth
 // systems (cracked gutters, delicate pots, the storm gust) defined
@@ -14,7 +14,7 @@
 // There is no oracle: openings are
 // drawn truthfully, but the flow path is never shown before the rain.
 
-export const VERSION = '0.2.0';
+export const VERSION = '0.3.0';
 
 // Directions: 0 north, 1 east, 2 south, 3 west.
 export const DIRS = [
@@ -53,7 +53,7 @@ export const DEFAULT_PRESSURE = 40;
 // one quarter clockwise as the rain falls.
 export const LEVELS = [
   {
-    name: 'First Rain', house: 'The Fern House', w: 8, h: 5,
+    name: 'First Rain', house: 'The Fern House', light: 'dawn', w: 8, h: 5,
     par: 5, budget: 8, pressure: DEFAULT_PRESSURE,
     hint: 'Turn each gutter so its channel runs from the cistern to the fern, then let it rain.',
     source: { x: 0, y: 2, dir: 1 },
@@ -72,7 +72,7 @@ export const LEVELS = [
     drains: [{ x: 7, y: 4 }],
   },
   {
-    name: 'The Elbow Bend', house: 'The Orchid House', w: 8, h: 6,
+    name: 'The Elbow Bend', house: 'The Orchid House', light: 'dawn', w: 8, h: 6,
     par: 6, budget: 9, pressure: DEFAULT_PRESSURE,
     hint: 'Gutters only turn clockwise — count the turns before you spend your hands.',
     source: { x: 0, y: 1, dir: 1 },
@@ -92,7 +92,7 @@ export const LEVELS = [
     drains: [{ x: 7, y: 5 }],
   },
   {
-    name: 'Two Thirsts', house: 'The Azalea House', w: 9, h: 7,
+    name: 'Two Thirsts', house: 'The Azalea House', light: 'dawn', w: 9, h: 7,
     par: 8, budget: 11, pressure: DEFAULT_PRESSURE,
     hint: 'A tee gutter can share one rain between two pots — turn it to split north and south.',
     source: { x: 0, y: 3, dir: 1 },
@@ -117,7 +117,7 @@ export const LEVELS = [
     drains: [{ x: 8, y: 6 }],
   },
   {
-    name: 'The Crossways', house: 'The Palm House', w: 9, h: 7,
+    name: 'The Crossways', house: 'The Palm House', light: 'morning', w: 9, h: 7,
     par: 10, budget: 13, pressure: DEFAULT_PRESSURE,
     hint: 'A cross gutter pours every way at once — plug the spare branch with a cap spout, and lose not a drop.',
     source: { x: 0, y: 3, dir: 1 },
@@ -145,7 +145,7 @@ export const LEVELS = [
     drains: [{ x: 8, y: 6 }],
   },
   {
-    name: 'The Drain Decoy', house: 'The Citrus House', w: 10, h: 7,
+    name: 'The Drain Decoy', house: 'The Citrus House', light: 'morning', w: 10, h: 7,
     par: 12, budget: 15, pressure: DEFAULT_PRESSURE,
     hint: 'One branch of the first tee runs straight to the iron drain — turn the tee and cap that branch instead.',
     source: { x: 0, y: 3, dir: 1 },
@@ -176,7 +176,7 @@ export const LEVELS = [
     drains: [{ x: 2, y: 5 }, { x: 9, y: 6 }],
   },
   {
-    name: 'The Morning Round', house: 'The Rose House', w: 10, h: 8,
+    name: 'The Morning Round', house: 'The Rose House', light: 'morning', w: 10, h: 8,
     par: 12, budget: 15, pressure: DEFAULT_PRESSURE,
     hint: 'Three roses, one rain: cross and tee together — every spare branch capped, none to the drain.',
     source: { x: 0, y: 4, dir: 1 },
@@ -209,6 +209,142 @@ export const LEVELS = [
       { x: 8, y: 6, name: 'Bourbon Rose', plant: 'rose' },
     ],
     drains: [{ x: 4, y: 5 }, { x: 9, y: 7 }],
+  },
+  {
+    name: 'The Iron Maze', house: 'The Camellia House', light: 'morning', w: 10, h: 8,
+    par: 14, budget: 17, pressure: DEFAULT_PRESSURE,
+    hint: 'Fixed iron gutters will not turn — read the maze they make, and turn only the brass.',
+    source: { x: 0, y: 4, dir: 1 },
+    tiles: [
+      { x: 1, y: 4, type: 'straight', rot: 1 }, { x: 2, y: 4, type: 'tee', rot: 0 }, { x: 2, y: 3, type: 'straight', rot: 1, fixed: true, name: 'the fixed iron gutter' },
+      { x: 2, y: 2, type: 'elbow', rot: 1, fixed: true, name: 'the fixed iron elbow' }, { x: 3, y: 2, type: 'straight', rot: 1 }, { x: 3, y: 4, type: 'straight', rot: 0, fixed: true, name: 'the fixed iron gutter' },
+      { x: 4, y: 4, type: 'elbow', rot: 0 }, { x: 4, y: 5, type: 'straight', rot: 0 }, { x: 4, y: 6, type: 'tee', rot: 0 },
+      { x: 3, y: 6, type: 'cap', rot: 2 }, { x: 5, y: 6, type: 'straight', rot: 0, fixed: true, name: 'the fixed iron gutter' }, { x: 6, y: 6, type: 'elbow', rot: 3, fixed: true, name: 'the fixed iron elbow' },
+      { x: 6, y: 5, type: 'straight', rot: 1, fixed: true, name: 'the fixed iron gutter' }, { x: 6, y: 4, type: 'tee', rot: 1 }, { x: 6, y: 3, type: 'straight', rot: 0 },
+      { x: 6, y: 2, type: 'elbow', rot: 1, fixed: true, name: 'the fixed iron elbow' }, { x: 7, y: 2, type: 'straight', rot: 0, fixed: true, name: 'the fixed iron gutter' }, { x: 7, y: 4, type: 'straight', rot: 0, fixed: true, name: 'the fixed iron gutter' },
+      { x: 8, y: 4, type: 'elbow', rot: 2, fixed: true, name: 'the fixed iron elbow' }, { x: 8, y: 5, type: 'straight', rot: 1, fixed: true, name: 'the fixed iron gutter' }, { x: 9, y: 1, type: 'tee', rot: 0 },
+      { x: 1, y: 1, type: 'elbow', rot: 1 }, { x: 9, y: 6, type: 'straight', rot: 1, fixed: true, name: 'the fixed iron gutter' },
+    ],
+    pots: [
+      { x: 4, y: 2, name: 'Winter Camellia', plant: 'camellia' },
+      { x: 8, y: 2, name: 'Alba Camellia', plant: 'camellia' },
+      { x: 8, y: 6, name: 'Rose Camellia', plant: 'camellia' },
+    ],
+    drains: [{ x: 9, y: 7 }, { x: 0, y: 7 }],
+  },
+  {
+    name: 'Counted Turns', house: 'The Fig House', light: 'morning', w: 10, h: 7,
+    par: 15, budget: 18, pressure: DEFAULT_PRESSURE,
+    hint: 'Some elbows want three clockwise turns. Count the whole journey before you spend a hand.',
+    source: { x: 0, y: 1, dir: 1 },
+    tiles: [
+      { x: 1, y: 1, type: 'straight', rot: 1 }, { x: 2, y: 1, type: 'elbow', rot: 3 }, { x: 2, y: 2, type: 'straight', rot: 0 },
+      { x: 2, y: 3, type: 'tee', rot: 2 }, { x: 3, y: 3, type: 'straight', rot: 0, fixed: true, name: 'the fixed iron gutter' }, { x: 2, y: 4, type: 'straight', rot: 1, fixed: true, name: 'the fixed iron gutter' },
+      { x: 2, y: 5, type: 'elbow', rot: 0, fixed: true, name: 'the fixed iron elbow' }, { x: 3, y: 5, type: 'straight', rot: 1 }, { x: 4, y: 5, type: 'tee', rot: 0 },
+      { x: 4, y: 4, type: 'cap', rot: 0 }, { x: 5, y: 5, type: 'straight', rot: 0, fixed: true, name: 'the fixed iron gutter' }, { x: 6, y: 5, type: 'elbow', rot: 0 },
+      { x: 6, y: 4, type: 'straight', rot: 0 }, { x: 6, y: 3, type: 'tee', rot: 2 }, { x: 6, y: 2, type: 'straight', rot: 1, fixed: true, name: 'the fixed iron gutter' },
+      { x: 7, y: 3, type: 'straight', rot: 0, fixed: true, name: 'the fixed iron gutter' }, { x: 9, y: 1, type: 'elbow', rot: 2 }, { x: 1, y: 5, type: 'tee', rot: 0 },
+      { x: 9, y: 5, type: 'straight', rot: 0, fixed: true, name: 'the fixed iron gutter' },
+    ],
+    pots: [
+      { x: 4, y: 3, name: 'Brown Turkey Fig', plant: 'fig' },
+      { x: 6, y: 1, name: 'Fiddle Fig', plant: 'fig' },
+      { x: 8, y: 3, name: 'Weeping Fig', plant: 'fig' },
+    ],
+    drains: [{ x: 9, y: 6 }, { x: 0, y: 6 }],
+  },
+  {
+    name: 'The Cap Garden', house: 'The Vine House', light: 'morning', w: 10, h: 8,
+    par: 16, budget: 19, pressure: DEFAULT_PRESSURE,
+    hint: 'Two crosses pour every way at once — every spare branch wants a cap, and every cap its count.',
+    source: { x: 0, y: 4, dir: 1 },
+    tiles: [
+      { x: 1, y: 4, type: 'straight', rot: 1 }, { x: 2, y: 4, type: 'cross', rot: 0 }, { x: 2, y: 3, type: 'straight', rot: 0 },
+      { x: 2, y: 2, type: 'elbow', rot: 3 }, { x: 3, y: 2, type: 'straight', rot: 0, fixed: true, name: 'the fixed iron gutter' }, { x: 2, y: 5, type: 'straight', rot: 1, fixed: true, name: 'the fixed iron gutter' },
+      { x: 2, y: 6, type: 'elbow', rot: 2 }, { x: 3, y: 6, type: 'straight', rot: 1 }, { x: 3, y: 4, type: 'tee', rot: 0 },
+      { x: 3, y: 3, type: 'cap', rot: 2 }, { x: 4, y: 4, type: 'straight', rot: 0, fixed: true, name: 'the fixed iron gutter' }, { x: 5, y: 4, type: 'cross', rot: 0 },
+      { x: 5, y: 3, type: 'straight', rot: 0 }, { x: 5, y: 2, type: 'elbow', rot: 1, fixed: true, name: 'the fixed iron elbow' }, { x: 6, y: 2, type: 'straight', rot: 0, fixed: true, name: 'the fixed iron gutter' },
+      { x: 5, y: 5, type: 'cap', rot: 0 }, { x: 6, y: 4, type: 'straight', rot: 0, fixed: true, name: 'the fixed iron gutter' }, { x: 7, y: 4, type: 'elbow', rot: 2, fixed: true, name: 'the fixed iron elbow' },
+      { x: 7, y: 5, type: 'straight', rot: 1, fixed: true, name: 'the fixed iron gutter' }, { x: 9, y: 1, type: 'tee', rot: 0 }, { x: 1, y: 1, type: 'elbow', rot: 1 },
+      { x: 9, y: 7, type: 'straight', rot: 0, fixed: true, name: 'the fixed iron gutter' },
+    ],
+    pots: [
+      { x: 4, y: 2, name: 'Muscat Vine', plant: 'vine' },
+      { x: 4, y: 6, name: 'Chasselas Vine', plant: 'vine' },
+      { x: 7, y: 2, name: 'Black Hamburg Vine', plant: 'vine' },
+      { x: 7, y: 6, name: 'Madeleine Vine', plant: 'vine' },
+    ],
+    drains: [{ x: 9, y: 0 }, { x: 0, y: 7 }],
+  },
+  {
+    name: 'The Long Dusk', house: 'The Heather House', light: 'dusk', w: 9, h: 8,
+    par: 17, budget: 20, pressure: DEFAULT_PRESSURE,
+    hint: 'The cistern pours south at dusk, and one fixed branch runs to the drain — turn the tee away from it.',
+    source: { x: 2, y: 0, dir: 2 },
+    tiles: [
+      { x: 2, y: 1, type: 'straight', rot: 0 }, { x: 2, y: 2, type: 'tee', rot: 0 }, { x: 1, y: 2, type: 'cap', rot: 0, fixed: true, name: 'the fixed iron cap' },
+      { x: 3, y: 2, type: 'straight', rot: 1 }, { x: 4, y: 2, type: 'elbow', rot: 3 }, { x: 4, y: 3, type: 'straight', rot: 1, fixed: true, name: 'the fixed iron gutter' },
+      { x: 4, y: 4, type: 'cross', rot: 0 }, { x: 3, y: 4, type: 'cap', rot: 3 }, { x: 5, y: 4, type: 'tee', rot: 0 },
+      { x: 5, y: 3, type: 'straight', rot: 0 }, { x: 4, y: 5, type: 'straight', rot: 1, fixed: true, name: 'the fixed iron gutter' }, { x: 4, y: 6, type: 'tee', rot: 2 },
+      { x: 3, y: 6, type: 'cap', rot: 1 }, { x: 5, y: 6, type: 'straight', rot: 0, fixed: true, name: 'the fixed iron gutter' }, { x: 4, y: 7, type: 'elbow', rot: 0, fixed: true, name: 'the fixed iron elbow' },
+      { x: 5, y: 7, type: 'straight', rot: 0, fixed: true, name: 'the fixed iron gutter' }, { x: 7, y: 1, type: 'elbow', rot: 2 }, { x: 8, y: 4, type: 'tee', rot: 0 },
+      { x: 7, y: 6, type: 'straight', rot: 1, fixed: true, name: 'the fixed iron gutter' },
+    ],
+    pots: [
+      { x: 6, y: 4, name: 'Winter Heather', plant: 'heather' },
+      { x: 6, y: 7, name: 'Cornish Heather', plant: 'heather' },
+      { x: 5, y: 2, name: 'Bell Heather', plant: 'heather' },
+    ],
+    drains: [{ x: 6, y: 6 }, { x: 8, y: 7 }, { x: 0, y: 7 }],
+  },
+  {
+    name: 'Iron Caps', house: 'The Myrtle House', light: 'dusk', w: 11, h: 8,
+    par: 18, budget: 20, pressure: DEFAULT_PRESSURE,
+    hint: 'Three crosses in a row, and the iron caps are already set — turn the brass caps to meet them.',
+    source: { x: 0, y: 3, dir: 1 },
+    tiles: [
+      { x: 1, y: 3, type: 'straight', rot: 1 }, { x: 2, y: 3, type: 'tee', rot: 2 }, { x: 2, y: 4, type: 'straight', rot: 1, fixed: true, name: 'the fixed iron gutter' },
+      { x: 2, y: 5, type: 'elbow', rot: 0, fixed: true, name: 'the fixed iron elbow' }, { x: 3, y: 5, type: 'tee', rot: 3 }, { x: 3, y: 3, type: 'cross', rot: 0 },
+      { x: 3, y: 2, type: 'cap', rot: 3 }, { x: 3, y: 4, type: 'straight', rot: 1, fixed: true, name: 'the fixed iron gutter' }, { x: 4, y: 3, type: 'straight', rot: 1 },
+      { x: 5, y: 3, type: 'cross', rot: 0 }, { x: 5, y: 4, type: 'cap', rot: 0 }, { x: 5, y: 2, type: 'straight', rot: 0 },
+      { x: 5, y: 1, type: 'elbow', rot: 2 }, { x: 6, y: 1, type: 'straight', rot: 0, fixed: true, name: 'the fixed iron gutter' }, { x: 6, y: 3, type: 'straight', rot: 0, fixed: true, name: 'the fixed iron gutter' },
+      { x: 7, y: 3, type: 'cross', rot: 0 }, { x: 7, y: 2, type: 'cap', rot: 1, fixed: true, name: 'the fixed iron cap' }, { x: 7, y: 4, type: 'straight', rot: 1, fixed: true, name: 'the fixed iron gutter' },
+      { x: 7, y: 5, type: 'tee', rot: 1 }, { x: 8, y: 5, type: 'straight', rot: 0, fixed: true, name: 'the fixed iron gutter' }, { x: 7, y: 6, type: 'straight', rot: 1, fixed: true, name: 'the fixed iron gutter' },
+      { x: 8, y: 3, type: 'cap', rot: 2, fixed: true, name: 'the fixed iron cap' }, { x: 10, y: 1, type: 'elbow', rot: 2 }, { x: 1, y: 6, type: 'tee', rot: 0 },
+      { x: 10, y: 7, type: 'straight', rot: 0, fixed: true, name: 'the fixed iron gutter' },
+    ],
+    pots: [
+      { x: 4, y: 5, name: 'Common Myrtle', plant: 'myrtle' },
+      { x: 7, y: 1, name: 'Variegated Myrtle', plant: 'myrtle' },
+      { x: 9, y: 5, name: 'Dwarf Myrtle', plant: 'myrtle' },
+      { x: 7, y: 7, name: 'Tarentina Myrtle', plant: 'myrtle' },
+    ],
+    drains: [{ x: 10, y: 0 }, { x: 0, y: 7 }],
+  },
+  {
+    name: 'The Storm Glasshouse', house: 'The Jasmine House', light: 'dusk', w: 11, h: 9,
+    par: 19, budget: 21, pressure: DEFAULT_PRESSURE,
+    hint: 'Every lesson at once under a storm sky: iron maze, crosses, caps, and a drain waiting south of the first tee.',
+    source: { x: 0, y: 4, dir: 1 },
+    tiles: [
+      { x: 1, y: 4, type: 'straight', rot: 0, fixed: true, name: 'the fixed iron gutter' }, { x: 2, y: 4, type: 'tee', rot: 3 }, { x: 2, y: 3, type: 'straight', rot: 0 },
+      { x: 2, y: 2, type: 'elbow', rot: 1, fixed: true, name: 'the fixed iron elbow' }, { x: 3, y: 2, type: 'straight', rot: 1 }, { x: 3, y: 4, type: 'straight', rot: 0, fixed: true, name: 'the fixed iron gutter' },
+      { x: 4, y: 4, type: 'cross', rot: 0 }, { x: 4, y: 3, type: 'cap', rot: 3 }, { x: 4, y: 5, type: 'straight', rot: 0 },
+      { x: 4, y: 6, type: 'straight', rot: 1, fixed: true, name: 'the fixed iron gutter' }, { x: 5, y: 4, type: 'straight', rot: 1 }, { x: 6, y: 4, type: 'cross', rot: 0 },
+      { x: 6, y: 3, type: 'straight', rot: 1, fixed: true, name: 'the fixed iron gutter' }, { x: 6, y: 2, type: 'elbow', rot: 1, fixed: true, name: 'the fixed iron elbow' }, { x: 7, y: 2, type: 'straight', rot: 0, fixed: true, name: 'the fixed iron gutter' },
+      { x: 6, y: 5, type: 'straight', rot: 1, fixed: true, name: 'the fixed iron gutter' }, { x: 6, y: 6, type: 'elbow', rot: 1 }, { x: 7, y: 6, type: 'straight', rot: 0, fixed: true, name: 'the fixed iron gutter' },
+      { x: 8, y: 6, type: 'tee', rot: 1 }, { x: 8, y: 7, type: 'straight', rot: 1, fixed: true, name: 'the fixed iron gutter' }, { x: 7, y: 4, type: 'straight', rot: 0, fixed: true, name: 'the fixed iron gutter' },
+      { x: 8, y: 4, type: 'tee', rot: 3 }, { x: 8, y: 3, type: 'cap', rot: 0 }, { x: 9, y: 4, type: 'cap', rot: 2, fixed: true, name: 'the fixed iron cap' },
+      { x: 10, y: 1, type: 'elbow', rot: 2 }, { x: 1, y: 7, type: 'tee', rot: 0 }, { x: 10, y: 7, type: 'straight', rot: 1, fixed: true, name: 'the fixed iron gutter' },
+    ],
+    pots: [
+      { x: 4, y: 2, name: 'Night Jasmine', plant: 'jasmine' },
+      { x: 8, y: 2, name: 'Star Jasmine', plant: 'jasmine' },
+      { x: 9, y: 6, name: 'Arabian Jasmine', plant: 'jasmine' },
+      { x: 8, y: 8, name: 'Winter Jasmine', plant: 'jasmine' },
+      { x: 4, y: 7, name: 'Common Jasmine', plant: 'jasmine' },
+    ],
+    drains: [{ x: 2, y: 5 }, { x: 10, y: 8 }, { x: 0, y: 8 }],
   },
 ];
 
@@ -379,7 +515,10 @@ export function simulate(level, rotations) {
 
 export function rankFor(level, handsUsed) {
   if (handsUsed <= level.par) return 'S';
-  if (handsUsed <= level.par + 2) return 'A';
+  // Late houses carry only two spare hands, so the A band narrows
+  // with the budget: B is always reachable, never free.
+  const aSlack = Math.min(2, Math.max(1, level.budget - level.par - 1));
+  if (handsUsed <= level.par + aSlack) return 'A';
   return 'B';
 }
 
@@ -401,7 +540,7 @@ export function rotate(run, index) {
     return { ok: false, denied: 'The rain has already fallen — press R to try the glasshouse again.' };
   }
   if (tile.fixed) {
-    return { ok: false, denied: `That gutter is fixed iron — it will not turn.` };
+    return { ok: false, denied: `That is ${tile.name || 'a fixed iron gutter'} — it will not turn.` };
   }
   if (tile.type === 'cross') {
     return { ok: false, denied: 'A cross gutter is open every way — turning it changes nothing.' };

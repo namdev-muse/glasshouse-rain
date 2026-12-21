@@ -32,19 +32,43 @@ and denials never cost a hand. Cap spouts plug a spare branch: a
 tee or cross pours down every opening it has, so cap the branches
 you do not mean to water.
 
-## The glasshouses (v0.2.0)
+## The glasshouses (v0.3.0)
+
+The day relights the scene as you go: dawn houses, morning houses,
+then storm dusk with the lanterns burning brighter.
+
+**The dawn houses**
 
 1. **First Rain** — the Fern House: a straight run from cistern to fern.
 2. **The Elbow Bend** — the Orchid House: gutters only turn clockwise;
    count the turns before you spend your hands.
 3. **Two Thirsts** — the Azalea House: one tee gutter shares a single
    rain between two pots.
+
+**The morning houses**
+
 4. **The Crossways** — the Palm House: a cross gutter pours every way
    at once; plug the spare branch with a cap spout.
 5. **The Drain Decoy** — the Citrus House: one tee branch runs
    straight to the iron drain; turn the tee and cap it instead.
 6. **The Morning Round** — the Rose House: three roses, cross and tee
    together, every spare branch capped.
+7. **The Iron Maze** — the Camellia House: fixed iron gutters make the
+   maze; read it, and turn only the brass.
+8. **Counted Turns** — the Fig House: some elbows want three clockwise
+   turns; count the whole journey first.
+9. **The Cap Garden** — the Vine House: two crosses, four vines, every
+   spare branch capped.
+
+**The storm-dusk houses**
+
+10. **The Long Dusk** — the Heather House: the cistern pours south,
+    and one fixed branch runs to the drain.
+11. **Iron Caps** — the Myrtle House: three crosses in a row, the iron
+    caps already set, two spare hands only.
+12. **The Storm Glasshouse** — the Jasmine House: every lesson at
+    once — iron maze, crosses, caps, a drain south of the first tee,
+    five pots, par 19.
 
 Sealed for later mornings (defined and unit-tested, not yet live):
 cracked gutters that leak pressure, delicate pots that drown on two
@@ -56,6 +80,7 @@ feeds, and a storm gust that turns one loose gutter mid-rain.
 ![First Rain](docs/screenshots/gameplay-1280x720.png)
 ![Two Thirsts](docs/screenshots/glasshouse3-1280x720.png)
 ![The Morning Round](docs/screenshots/glasshouse6-1280x720.png)
+![The Storm Glasshouse at dusk](docs/screenshots/glasshouse12-1280x720.png)
 ![The rain falls](docs/screenshots/rain-flow3-1280x720.png)
 
 ## Tech
