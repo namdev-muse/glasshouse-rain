@@ -1,4 +1,4 @@
-// The Glasshouse Rain v0.2.0 — smoke tests for the pure sim:
+// The Glasshouse Rain v0.3.0 — smoke tests for the pure sim:
 // solver-certified pars, named denials, ranks, fail reasons, and
 // binding proofs for the three sealed depth systems (cracked
 // gutters, delicate pots, storm gust) that bind live at M4.
@@ -13,8 +13,16 @@ const check = (name, cond, extra) => {
   else { failed++; console.error('  FAIL ' + name + (extra !== undefined ? ' — ' + extra : '')); }
 };
 
-check('version 0.2.0', VERSION === '0.2.0');
-check('six glasshouses at M2', LEVELS.length === 6);
+check('version 0.3.0', VERSION === '0.3.0');
+check('twelve glasshouses at M3', LEVELS.length === 12);
+check('day relights dawn -> morning -> storm dusk',
+  LEVELS.slice(0, 3).every((l) => l.light === 'dawn') &&
+  LEVELS.slice(3, 9).every((l) => l.light === 'morning') &&
+  LEVELS.slice(9).every((l) => l.light === 'dusk'));
+check('pars climb and spare hands shrink late',
+  LEVELS[11].par === 19 && LEVELS[11].budget - LEVELS[11].par === 2 &&
+  LEVELS[10].budget - LEVELS[10].par === 2 &&
+  LEVELS[0].budget - LEVELS[0].par === 3);
 check('three sealed systems declared',
   SYSTEMS.length === 3 && SYSTEMS.every((s) => s.sealed));
 check('openings rotate clockwise',
@@ -75,6 +83,17 @@ check('ranks S/A/B by hands to spare',
   rankFor(LEVELS[0], LEVELS[0].par) === 'S' &&
   rankFor(LEVELS[0], LEVELS[0].par + 2) === 'A' &&
   rankFor(LEVELS[0], LEVELS[0].budget) === 'B');
+check('late-house A band narrows with the budget, B still reachable',
+  rankFor(LEVELS[11], LEVELS[11].par + 1) === 'A' &&
+  rankFor(LEVELS[11], LEVELS[11].budget) === 'B');
+{
+  // Fixed iron caps/elboes are denied by their own name (M3).
+  const run = createRun(LEVELS[10]);
+  const capIdx = LEVELS[10].tiles.findIndex((t) => t.fixed && t.type === 'cap');
+  const d = rotate(run, capIdx);
+  check('fixed iron cap denial named', !d.ok && /fixed iron cap/.test(d.denied));
+  check('fixed cap denial costs no hands', run.handsUsed === 0);
+}
 
 // Determinism: same rotations, same outcome, byte for byte.
 {

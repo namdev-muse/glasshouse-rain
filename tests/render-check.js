@@ -1,4 +1,4 @@
-// The Glasshouse Rain v0.2.0 — headless render check: menu over the
+// The Glasshouse Rain v0.3.0 — headless render check: menu over the
 // live rainy glasshouse, real keyboard/click turns, named denial,
 // a failed rain naming the dry pot, solver-line clears of every
 // glasshouse, size sweep, no console errors.
@@ -20,10 +20,12 @@ async function waitResult() {
 
 try {
   await game.goto();
-  check('hook reports v0.2.0', await page.evaluate(() => window.__glasshouse.version) === '0.2.0');
+  check('hook reports v0.3.0', await page.evaluate(() => window.__glasshouse.version) === '0.3.0');
   check('menu shows title', (await page.textContent('#menu-board h1')).includes('Glasshouse'));
-  check('menu seed-packet cards for 6 glasshouses',
-    await page.locator('#menu-cards .card').count() === 6);
+  check('menu seed-packet cards for 12 glasshouses',
+    await page.locator('#menu-cards .card').count() === 12);
+  check('menu groups the day dawn/morning/storm-dusk',
+    (await page.locator('.group-title').allTextContents()).join(' ').includes('storm-dusk'));
   check('sealed system chips on menu',
     (await page.textContent('#menu-systems')).includes('sealed'));
   check('accessibility toggles present',
@@ -125,7 +127,7 @@ try {
   // Size sweep.
   for (const [w, h, name] of [[2560, 1080, 'gameplay-2560x1080.png'], [1080, 2340, 'gameplay-1080x2340.png']]) {
     await page.setViewportSize({ width: w, height: h });
-    await game.goto('?level=6&unlock=1');
+    await game.goto('?level=12&unlock=1');
     await page.waitForTimeout(700);
     check(`renders at ${w}x${h}`,
       await page.evaluate(() => window.__glasshouse.screen) === 'play');
