@@ -1,4 +1,4 @@
-// The Glasshouse Rain v0.5.0 — headless render check: menu over the
+// The Glasshouse Rain v1.0.0 — headless render check: menu over the
 // live rainy glasshouse, real keyboard/click turns, named denial,
 // a failed rain naming the dry pot, unsealed system chips, solver-
 // line clears of every glasshouse (incl. the M4 system houses),
@@ -21,7 +21,7 @@ async function waitResult() {
 
 try {
   await game.goto();
-  check('hook reports v0.5.0', await page.evaluate(() => window.__glasshouse.version) === '0.5.0');
+  check('hook reports v1.0.0', await page.evaluate(() => window.__glasshouse.version) === '1.0.0');
   check('menu shows title', (await page.textContent('#menu-board h1')).includes('Glasshouse'));
   check('menu seed-packet cards for 12 glasshouses',
     await page.locator('#menu-cards .card').count() === 12);
