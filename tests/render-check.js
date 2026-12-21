@@ -1,4 +1,4 @@
-// The Glasshouse Rain v0.4.0 — headless render check: menu over the
+// The Glasshouse Rain v0.5.0 — headless render check: menu over the
 // live rainy glasshouse, real keyboard/click turns, named denial,
 // a failed rain naming the dry pot, unsealed system chips, solver-
 // line clears of every glasshouse (incl. the M4 system houses),
@@ -21,7 +21,7 @@ async function waitResult() {
 
 try {
   await game.goto();
-  check('hook reports v0.4.0', await page.evaluate(() => window.__glasshouse.version) === '0.4.0');
+  check('hook reports v0.5.0', await page.evaluate(() => window.__glasshouse.version) === '0.5.0');
   check('menu shows title', (await page.textContent('#menu-board h1')).includes('Glasshouse'));
   check('menu seed-packet cards for 12 glasshouses',
     await page.locator('#menu-cards .card').count() === 12);
@@ -39,6 +39,17 @@ try {
     await page.locator('#set-sound').count() === 1 &&
     await page.locator('#set-volume').count() === 1);
   await page.waitForTimeout(600);
+  check('menu board fits 720p without scrolling',
+    await page.evaluate(() => {
+      const b = document.getElementById('menu-board');
+      return b.scrollHeight <= b.clientHeight + 2;
+    }));
+  const fps = await page.evaluate(() => new Promise((res) => {
+    let frames = 0; const t0 = performance.now();
+    const tick = () => { frames++; if (performance.now() - t0 < 1500) requestAnimationFrame(tick); else res(frames / 1.5); };
+    requestAnimationFrame(tick);
+  }));
+  check('scene renders at 25+ fps headless', fps >= 25, fps.toFixed(1) + ' fps');
   await game.shot(path.join(SHOTS, 'menu-1280x720.png'));
 
   // Glasshouse 1: keyboard turn, click turn, fixed denial, dry rain.

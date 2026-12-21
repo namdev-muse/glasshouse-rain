@@ -1,4 +1,4 @@
-// The Glasshouse Rain v0.4.0 — smoke tests for the pure sim:
+// The Glasshouse Rain v0.5.0 — smoke tests for the pure sim:
 // solver-certified pars, named denials, ranks, fail reasons, and
 // binding proofs for the three depth systems (cracked gutters,
 // delicate pots, storm gust), live in houses 10-12 since M4.
@@ -13,7 +13,7 @@ const check = (name, cond, extra) => {
   else { failed++; console.error('  FAIL ' + name + (extra !== undefined ? ' — ' + extra : '')); }
 };
 
-check('version 0.4.0', VERSION === '0.4.0');
+check('version 0.5.0', VERSION === '0.5.0');
 check('twelve glasshouses', LEVELS.length === 12);
 check('day relights dawn -> morning -> storm dusk',
   LEVELS.slice(0, 3).every((l) => l.light === 'dawn') &&
