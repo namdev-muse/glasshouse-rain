@@ -30,9 +30,12 @@ Fixed iron gutters will not turn, and a cross gutter is open every
 way so turning it changes nothing — the game tells you so by name,
 and denials never cost a hand. Cap spouts plug a spare branch: a
 tee or cross pours down every opening it has, so cap the branches
-you do not mean to water.
+you do not mean to water. Late houses add cracked gutters (a
+branching crack and a rust weep — feed them twice), delicate pots
+(a porcelain rim and a white twine bow — exactly one feed), and a
+loose gutter in a dashed amber ring that the gust will turn.
 
-## The glasshouses (v0.3.0)
+## The glasshouses (v0.4.0)
 
 The day relights the scene as you go: dawn houses, morning houses,
 then storm dusk with the lanterns burning brighter.
@@ -62,17 +65,23 @@ then storm dusk with the lanterns burning brighter.
 
 **The storm-dusk houses**
 
-10. **The Long Dusk** — the Heather House: the cistern pours south,
-    and one fixed branch runs to the drain.
-11. **Iron Caps** — the Myrtle House: three crosses in a row, the iron
-    caps already set, two spare hands only.
-12. **The Storm Glasshouse** — the Jasmine House: every lesson at
-    once — iron maze, crosses, caps, a drain south of the first tee,
-    five pots, par 19.
+10. **The Cracked Merge** — the Heather House: the merge gutter is
+    cracked and leaks pressure. One feed starves the heather; keep
+    both branches open so the streams join and restore it.
+11. **One Feed Only** — the Myrtle House: the Variegated Myrtle is
+    delicate and drowns on two feeds, while the cracked merge still
+    wants both of its branches. Join early, then feed her once.
+12. **The Storm Glasshouse** — the Jasmine House: every system at
+    once, and the gust turns the loose elbow by the jasmine one
+    quarter clockwise as the rain falls — leave it one turn shy of
+    true. Five pots, par 19.
 
-Sealed for later mornings (defined and unit-tested, not yet live):
-cracked gutters that leak pressure, delicate pots that drown on two
-feeds, and a storm gust that turns one loose gutter mid-rain.
+The three depth systems arrive one house at a time in the
+storm-dusk houses and then combine: cracked gutters that leak
+pressure until a second feed joins, delicate pots that want
+exactly one feed, and the storm gust on a loose gutter. Each is
+named on the plant label of the house where it binds, and every
+fail names the crack, the drowned pot, or the gust.
 
 ## Screenshots
 

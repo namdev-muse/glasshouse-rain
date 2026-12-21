@@ -1,4 +1,4 @@
-// The Glasshouse Rain v0.3.0 — browser shell over the pure sim in
+// The Glasshouse Rain v0.4.0 — browser shell over the pure sim in
 // physics.js. Canvas 2D, no build step, no CDN. Victorian glasshouse
 // at dawn rain: deep teal ironwork, terracotta, sage, amber lantern
 // light, rain-streaked panes. The flow path is never previewed —
@@ -530,8 +530,11 @@ function drawDrain(lay, gx, gy) {
 
 function displayRot(index, t) {
   const anim = tileAnim.get(index);
-  if (!anim) return run.rotations[index];
-  const f = Math.min(1, (t - anim.start) / 190);
+  if (!anim) {
+    // after the rain the loose gutter rests where the gust left it
+    return run.result ? run.result.rotationsAfterStorm[index] : run.rotations[index];
+  }
+  const f = Math.max(0, Math.min(1, (t - anim.start) / 190));
   const ease = 1 - Math.pow(1 - f, 3);
   if (f >= 1) tileAnim.delete(index);
   return anim.from + (anim.to - anim.from) * ease;
@@ -629,13 +632,44 @@ function drawGutter(lay, tile, index, t) {
     ctx.stroke();
   }
   if (tile.cracked) {
-    ctx.strokeStyle = 'rgba(12,10,8,0.85)'; ctx.lineWidth = 1.8;
+    // branching crack across the insert with a rust weep below it
+    ctx.strokeStyle = 'rgba(150,84,40,0.55)'; ctx.lineWidth = 4.5; ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.moveTo(cx - r * 0.7, cy - r * 0.5);
-    ctx.lineTo(cx - r * 0.25, cy - r * 0.1);
-    ctx.lineTo(cx - r * 0.45, cy + r * 0.35);
-    ctx.lineTo(cx - r * 0.05, cy + r * 0.7);
+    ctx.moveTo(cx - r * 0.72, cy - r * 0.52);
+    ctx.lineTo(cx - r * 0.28, cy - r * 0.08);
+    ctx.lineTo(cx - r * 0.48, cy + r * 0.38);
+    ctx.lineTo(cx - r * 0.04, cy + r * 0.74);
     ctx.stroke();
+    ctx.strokeStyle = 'rgba(10,8,6,0.92)'; ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(cx - r * 0.72, cy - r * 0.52);
+    ctx.lineTo(cx - r * 0.28, cy - r * 0.08);
+    ctx.lineTo(cx - r * 0.48, cy + r * 0.38);
+    ctx.lineTo(cx - r * 0.04, cy + r * 0.74);
+    ctx.moveTo(cx - r * 0.28, cy - r * 0.08);
+    ctx.lineTo(cx + r * 0.18, cy - r * 0.34);
+    ctx.moveTo(cx - r * 0.48, cy + r * 0.38);
+    ctx.lineTo(cx - r * 0.82, cy + r * 0.52);
+    ctx.stroke();
+    if (!run.rained) drawDrip(cx - r * 0.3, cy + r * 0.55, cell * 0.7, t, index * 3 + 5);
+  }
+  if (tile.loose) {
+    // loose in its plate: dashed amber ring + wind swirl, swaying
+    const sway = Math.sin(t / 700) * 0.06;
+    ctx.save();
+    ctx.translate(cx, cy); ctx.rotate(sway);
+    ctx.strokeStyle = 'rgba(232,169,78,0.95)'; ctx.lineWidth = 2.6;
+    ctx.setLineDash([cell * 0.09, cell * 0.07]);
+    ctx.beginPath(); ctx.arc(0, 0, r + cell * 0.045, 0, Math.PI * 2); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.strokeStyle = 'rgba(240,220,170,0.95)'; ctx.lineWidth = 2.2; ctx.lineCap = 'round';
+    for (const [wy, wl] of [[-0.62, 0.5], [-0.44, 0.34]]) {
+      ctx.beginPath();
+      ctx.moveTo(-r * wl, r * wy);
+      ctx.quadraticCurveTo(0, r * (wy - 0.14), r * wl, r * wy);
+      ctx.stroke();
+    }
+    ctx.restore();
   }
 }
 
@@ -762,8 +796,9 @@ function drawPot(lay, pot, index, t) {
   ctx.beginPath();
   ctx.ellipse(cx, topY + ph + cell * 0.035, pw * 0.46, cell * 0.055, 0, 0, Math.PI);
   ctx.fill();
-  // rim + soil (darkens when watered)
-  ctx.fillStyle = '#b45a36';
+  // rim + soil (darkens when watered); a delicate pot wears a
+  // pale porcelain rim so she reads at a glance
+  ctx.fillStyle = pot.delicate ? '#e8ddc8' : '#b45a36';
   roundRect(cx - pw * 0.53, topY - cell * 0.075, pw * 1.06, cell * 0.13, cell * 0.04);
   ctx.fill();
   ctx.strokeStyle = 'rgba(70,34,18,0.8)'; ctx.lineWidth = 1.6; ctx.stroke();
@@ -801,6 +836,18 @@ function drawPot(lay, pot, index, t) {
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillText(label, 0, 1);
   ctx.restore();
+  if (pot.delicate) {
+    // white twine bow on the tag: handle with care, one feed only
+    ctx.strokeStyle = '#fdf6e3'; ctx.lineWidth = 2.4; ctx.lineCap = 'round';
+    const bx = cx + tw / 2 - 4, by = ty + cell * 0.02;
+    for (const dir of [-1, 1]) {
+      ctx.beginPath();
+      ctx.ellipse(bx + dir * cell * 0.055, by, cell * 0.06, cell * 0.035, dir * 0.6, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.fillStyle = '#fdf6e3';
+    ctx.beginPath(); ctx.arc(bx, by, 2.6, 0, Math.PI * 2); ctx.fill();
+  }
 }
 
 function drawPlant(cx, baseY, cell, kind, droop, t) {
@@ -1136,7 +1183,7 @@ function refreshHud() {
       : run.result.pots[i].wet ? 'drank ✓' : 'still dry';
     li.className = run.result && run.result.pots[i].wet && !run.result.pots[i].drowned ? 'wet' : '';
     li.innerHTML = '';
-    li.append(document.createTextNode(pot.name));
+    li.append(document.createTextNode(pot.delicate ? `${pot.name} (delicate — one feed)` : pot.name));
     const span = document.createElement('span');
     span.className = 'pot-state';
     span.textContent = state;
@@ -1145,10 +1192,12 @@ function refreshHud() {
   });
   const sys = $('label-systems');
   sys.innerHTML = '';
-  for (const s of SYSTEMS) {
+  for (const id of level.systems || []) {
+    const s = SYSTEMS.find((x) => x.id === id);
+    if (!s) continue;
     const chip = document.createElement('span');
-    chip.className = 'chip';
-    chip.textContent = `? ${s.name} — sealed`;
+    chip.className = 'chip live';
+    chip.textContent = s.name;
     chip.title = s.blurb;
     sys.appendChild(chip);
   }
@@ -1199,8 +1248,8 @@ function buildMenu() {
   sys.innerHTML = '';
   for (const s of SYSTEMS) {
     const chip = document.createElement('span');
-    chip.className = 'chip';
-    chip.textContent = `? ${s.name} — sealed`;
+    chip.className = 'chip live';
+    chip.textContent = `${s.name} — glasshouse ${s.house}`;
     chip.title = s.blurb;
     sys.appendChild(chip);
   }
@@ -1277,6 +1326,14 @@ function tryRain() {
   animating = true;
   flowStart = performance.now();
   sfx.rain();
+  if (out.result.stormApplied) {
+    const i = out.result.stormApplied.index;
+    tileAnim.set(i, { from: run.rotations[i], to: run.rotations[i] + 1, start: performance.now() + 260 });
+    setTimeout(() => {
+      toast(`The gust turns ${out.result.stormApplied.name} as the rain falls.`, 2400);
+      noiseBurst(0.7, 500, 0.16, 0, 'bandpass');
+    }, 260);
+  }
   refreshHud();
   const maxStep = Math.max(0, ...out.result.wetTiles.map((t) => t.steps),
     ...out.result.pots.map((p) => p.steps || 0));
@@ -1307,7 +1364,8 @@ function finishRain(result) {
     $('result-title').textContent = 'Every pot drank';
     $('result-line').textContent =
       `${level.house} is watered in ${result.handsUsed} turn${result.handsUsed === 1 ? '' : 's'} ` +
-      `(par ${level.par}) — rank ${result.rank}. The leaves lift toward the glass.`;
+      `(par ${level.par}) — rank ${result.rank}. The leaves lift toward the glass.` +
+      (result.stormApplied ? ` The gust turned ${result.stormApplied.name}, and the line held.` : '');
     $('result-reasons').innerHTML = '';
     $('btn-next').textContent = levelIndex + 1 < LEVELS.length ? 'Next glasshouse' : 'Back to the seed packets';
     $('btn-result-menu').hidden = levelIndex + 1 >= LEVELS.length;

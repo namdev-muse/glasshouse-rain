@@ -1,4 +1,4 @@
-/* The Glasshouse Rain v0.3.0 — custom UI kit: seed-packet cards,
+/* The Glasshouse Rain v0.4.0 — custom UI kit: seed-packet cards,
    twine-tied plant labels, brass-and-iron buttons, parchment.
    Palette: deep teal ironwork, terracotta, sage, amber lantern. */
 :root {
@@ -237,4 +237,8 @@ button:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
 @media (max-aspect-ratio: 3/4) {
   #label { top: auto; bottom: 96px; }
   #label-pots, #label-systems { display: none; }
+}
+.chip.live {
+  background: linear-gradient(180deg, rgba(227,192,120,.35), rgba(176,138,62,.28));
+  border: 1px solid #8a6a2c; color: #43351d; font-weight: 700;
 }

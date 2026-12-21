@@ -1,8 +1,9 @@
-// The Glasshouse Rain v0.3.0 — pure deterministic simulation.
+// The Glasshouse Rain v0.4.0 — pure deterministic simulation.
 // No DOM, no canvas, no Math.random: gutter rotation rules, named
 // denials, the rain flow, the exact BFS solver, and the three depth
-// systems (cracked gutters, delicate pots, the storm gust) defined
-// and unit-tested here, sealed in the UI at M1 and bound live at M4.
+// systems (cracked gutters, delicate pots, the storm gust) bound
+// live in the storm-dusk houses at M4: the cracked merge (10), the
+// delicate pot (11), and the gust on the loose elbow (12).
 //
 // One readable verb: TURN THE GUTTER. Clicking a gutter tile rotates
 // it 90 degrees clockwise and spends one of a limited "hands" budget.
@@ -14,7 +15,7 @@
 // There is no oracle: openings are
 // drawn truthfully, but the flow path is never shown before the rain.
 
-export const VERSION = '0.3.0';
+export const VERSION = '0.4.0';
 
 // Directions: 0 north, 1 east, 2 south, 3 west.
 export const DIRS = [
@@ -39,7 +40,7 @@ export function openingsFor(type, rot) {
   return TILE_SHAPES[type].map((d) => (d + rot) % 4).sort((a, b) => a - b);
 }
 
-// Depth-system constants (bound live at M4, proven in tests at M1).
+// Depth-system constants (bound live in houses 10-12 at M4).
 export const CRACK_COST = 6; // pressure lost entering a cracked gutter
 export const FEED_BOOST = 6; // pressure gained where two feeds meet
 export const DEFAULT_PRESSURE = 40;
@@ -277,84 +278,88 @@ export const LEVELS = [
     drains: [{ x: 9, y: 0 }, { x: 0, y: 7 }],
   },
   {
-    name: 'The Long Dusk', house: 'The Heather House', light: 'dusk', w: 9, h: 8,
-    par: 17, budget: 20, pressure: DEFAULT_PRESSURE,
-    hint: 'The cistern pours south at dusk, and one fixed branch runs to the drain — turn the tee away from it.',
-    source: { x: 2, y: 0, dir: 2 },
-    tiles: [
-      { x: 2, y: 1, type: 'straight', rot: 0 }, { x: 2, y: 2, type: 'tee', rot: 0 }, { x: 1, y: 2, type: 'cap', rot: 0, fixed: true, name: 'the fixed iron cap' },
-      { x: 3, y: 2, type: 'straight', rot: 1 }, { x: 4, y: 2, type: 'elbow', rot: 3 }, { x: 4, y: 3, type: 'straight', rot: 1, fixed: true, name: 'the fixed iron gutter' },
-      { x: 4, y: 4, type: 'cross', rot: 0 }, { x: 3, y: 4, type: 'cap', rot: 3 }, { x: 5, y: 4, type: 'tee', rot: 0 },
-      { x: 5, y: 3, type: 'straight', rot: 0 }, { x: 4, y: 5, type: 'straight', rot: 1, fixed: true, name: 'the fixed iron gutter' }, { x: 4, y: 6, type: 'tee', rot: 2 },
-      { x: 3, y: 6, type: 'cap', rot: 1 }, { x: 5, y: 6, type: 'straight', rot: 0, fixed: true, name: 'the fixed iron gutter' }, { x: 4, y: 7, type: 'elbow', rot: 0, fixed: true, name: 'the fixed iron elbow' },
-      { x: 5, y: 7, type: 'straight', rot: 0, fixed: true, name: 'the fixed iron gutter' }, { x: 7, y: 1, type: 'elbow', rot: 2 }, { x: 8, y: 4, type: 'tee', rot: 0 },
-      { x: 7, y: 6, type: 'straight', rot: 1, fixed: true, name: 'the fixed iron gutter' },
-    ],
-    pots: [
-      { x: 6, y: 4, name: 'Winter Heather', plant: 'heather' },
-      { x: 6, y: 7, name: 'Cornish Heather', plant: 'heather' },
-      { x: 5, y: 2, name: 'Bell Heather', plant: 'heather' },
-    ],
-    drains: [{ x: 6, y: 6 }, { x: 8, y: 7 }, { x: 0, y: 7 }],
-  },
-  {
-    name: 'Iron Caps', house: 'The Myrtle House', light: 'dusk', w: 11, h: 8,
-    par: 18, budget: 20, pressure: DEFAULT_PRESSURE,
-    hint: 'Three crosses in a row, and the iron caps are already set — turn the brass caps to meet them.',
-    source: { x: 0, y: 3, dir: 1 },
-    tiles: [
-      { x: 1, y: 3, type: 'straight', rot: 1 }, { x: 2, y: 3, type: 'tee', rot: 2 }, { x: 2, y: 4, type: 'straight', rot: 1, fixed: true, name: 'the fixed iron gutter' },
-      { x: 2, y: 5, type: 'elbow', rot: 0, fixed: true, name: 'the fixed iron elbow' }, { x: 3, y: 5, type: 'tee', rot: 3 }, { x: 3, y: 3, type: 'cross', rot: 0 },
-      { x: 3, y: 2, type: 'cap', rot: 3 }, { x: 3, y: 4, type: 'straight', rot: 1, fixed: true, name: 'the fixed iron gutter' }, { x: 4, y: 3, type: 'straight', rot: 1 },
-      { x: 5, y: 3, type: 'cross', rot: 0 }, { x: 5, y: 4, type: 'cap', rot: 0 }, { x: 5, y: 2, type: 'straight', rot: 0 },
-      { x: 5, y: 1, type: 'elbow', rot: 2 }, { x: 6, y: 1, type: 'straight', rot: 0, fixed: true, name: 'the fixed iron gutter' }, { x: 6, y: 3, type: 'straight', rot: 0, fixed: true, name: 'the fixed iron gutter' },
-      { x: 7, y: 3, type: 'cross', rot: 0 }, { x: 7, y: 2, type: 'cap', rot: 1, fixed: true, name: 'the fixed iron cap' }, { x: 7, y: 4, type: 'straight', rot: 1, fixed: true, name: 'the fixed iron gutter' },
-      { x: 7, y: 5, type: 'tee', rot: 1 }, { x: 8, y: 5, type: 'straight', rot: 0, fixed: true, name: 'the fixed iron gutter' }, { x: 7, y: 6, type: 'straight', rot: 1, fixed: true, name: 'the fixed iron gutter' },
-      { x: 8, y: 3, type: 'cap', rot: 2, fixed: true, name: 'the fixed iron cap' }, { x: 10, y: 1, type: 'elbow', rot: 2 }, { x: 1, y: 6, type: 'tee', rot: 0 },
-      { x: 10, y: 7, type: 'straight', rot: 0, fixed: true, name: 'the fixed iron gutter' },
-    ],
-    pots: [
-      { x: 4, y: 5, name: 'Common Myrtle', plant: 'myrtle' },
-      { x: 7, y: 1, name: 'Variegated Myrtle', plant: 'myrtle' },
-      { x: 9, y: 5, name: 'Dwarf Myrtle', plant: 'myrtle' },
-      { x: 7, y: 7, name: 'Tarentina Myrtle', plant: 'myrtle' },
-    ],
-    drains: [{ x: 10, y: 0 }, { x: 0, y: 7 }],
-  },
-  {
-    name: 'The Storm Glasshouse', house: 'The Jasmine House', light: 'dusk', w: 11, h: 9,
-    par: 19, budget: 21, pressure: DEFAULT_PRESSURE,
-    hint: 'Every lesson at once under a storm sky: iron maze, crosses, caps, and a drain waiting south of the first tee.',
+    name: 'The Cracked Merge', house: 'The Heather House', light: 'dusk', w: 10, h: 8,
+    par: 17, budget: 20, pressure: 18, systems: ['cracked'],
+    hint: 'The merge gutter is cracked and leaks pressure — one feed will starve the heather. Keep both branches open so the streams join and restore it.',
     source: { x: 0, y: 4, dir: 1 },
     tiles: [
-      { x: 1, y: 4, type: 'straight', rot: 0, fixed: true, name: 'the fixed iron gutter' }, { x: 2, y: 4, type: 'tee', rot: 3 }, { x: 2, y: 3, type: 'straight', rot: 0 },
-      { x: 2, y: 2, type: 'elbow', rot: 1, fixed: true, name: 'the fixed iron elbow' }, { x: 3, y: 2, type: 'straight', rot: 1 }, { x: 3, y: 4, type: 'straight', rot: 0, fixed: true, name: 'the fixed iron gutter' },
-      { x: 4, y: 4, type: 'cross', rot: 0 }, { x: 4, y: 3, type: 'cap', rot: 3 }, { x: 4, y: 5, type: 'straight', rot: 0 },
-      { x: 4, y: 6, type: 'straight', rot: 1, fixed: true, name: 'the fixed iron gutter' }, { x: 5, y: 4, type: 'straight', rot: 1 }, { x: 6, y: 4, type: 'cross', rot: 0 },
-      { x: 6, y: 3, type: 'straight', rot: 1, fixed: true, name: 'the fixed iron gutter' }, { x: 6, y: 2, type: 'elbow', rot: 1, fixed: true, name: 'the fixed iron elbow' }, { x: 7, y: 2, type: 'straight', rot: 0, fixed: true, name: 'the fixed iron gutter' },
-      { x: 6, y: 5, type: 'straight', rot: 1, fixed: true, name: 'the fixed iron gutter' }, { x: 6, y: 6, type: 'elbow', rot: 1 }, { x: 7, y: 6, type: 'straight', rot: 0, fixed: true, name: 'the fixed iron gutter' },
-      { x: 8, y: 6, type: 'tee', rot: 1 }, { x: 8, y: 7, type: 'straight', rot: 1, fixed: true, name: 'the fixed iron gutter' }, { x: 7, y: 4, type: 'straight', rot: 0, fixed: true, name: 'the fixed iron gutter' },
-      { x: 8, y: 4, type: 'tee', rot: 3 }, { x: 8, y: 3, type: 'cap', rot: 0 }, { x: 9, y: 4, type: 'cap', rot: 2, fixed: true, name: 'the fixed iron cap' },
-      { x: 10, y: 1, type: 'elbow', rot: 2 }, { x: 1, y: 7, type: 'tee', rot: 0 }, { x: 10, y: 7, type: 'straight', rot: 1, fixed: true, name: 'the fixed iron gutter' },
+      { x: 1, y: 4, type: 'straight', rot: 0, fixed: true, name: 'the fixed iron gutter' }, { x: 2, y: 4, type: 'tee', rot: 3 }, { x: 3, y: 4, type: 'cap', rot: 2, fixed: true, name: 'the fixed iron cap' },
+      { x: 2, y: 3, type: 'straight', rot: 1, fixed: true, name: 'the fixed iron gutter' }, { x: 2, y: 2, type: 'elbow', rot: 3 }, { x: 3, y: 2, type: 'straight', rot: 0, fixed: true, name: 'the fixed iron gutter' },
+      { x: 4, y: 2, type: 'straight', rot: 0, fixed: true, name: 'the fixed iron gutter' }, { x: 5, y: 2, type: 'elbow', rot: 0 }, { x: 5, y: 3, type: 'straight', rot: 1, fixed: true, name: 'the fixed iron gutter' },
+      { x: 2, y: 5, type: 'straight', rot: 1, fixed: true, name: 'the fixed iron gutter' }, { x: 2, y: 6, type: 'elbow', rot: 2 }, { x: 3, y: 6, type: 'straight', rot: 0, fixed: true, name: 'the fixed iron gutter' },
+      { x: 4, y: 6, type: 'straight', rot: 0, fixed: true, name: 'the fixed iron gutter' }, { x: 5, y: 6, type: 'elbow', rot: 2 }, { x: 5, y: 5, type: 'straight', rot: 1, fixed: true, name: 'the fixed iron gutter' },
+      { x: 5, y: 4, type: 'tee', rot: 0, cracked: true, name: 'the cracked merge gutter' }, { x: 6, y: 4, type: 'tee', rot: 0 }, { x: 6, y: 3, type: 'straight', rot: 1, fixed: true, name: 'the fixed iron gutter' },
+      { x: 7, y: 4, type: 'tee', rot: 3 }, { x: 7, y: 3, type: 'straight', rot: 1, fixed: true, name: 'the fixed iron gutter' }, { x: 7, y: 2, type: 'elbow', rot: 1, fixed: true, name: 'the fixed iron elbow' },
+      { x: 8, y: 2, type: 'straight', rot: 0, fixed: true, name: 'the fixed iron gutter' }, { x: 7, y: 5, type: 'straight', rot: 1, fixed: true, name: 'the fixed iron gutter' }, { x: 7, y: 6, type: 'elbow', rot: 3 },
+      { x: 8, y: 6, type: 'straight', rot: 0, fixed: true, name: 'the fixed iron gutter' },
     ],
     pots: [
-      { x: 4, y: 2, name: 'Night Jasmine', plant: 'jasmine' },
-      { x: 8, y: 2, name: 'Star Jasmine', plant: 'jasmine' },
-      { x: 9, y: 6, name: 'Arabian Jasmine', plant: 'jasmine' },
-      { x: 8, y: 8, name: 'Winter Jasmine', plant: 'jasmine' },
-      { x: 4, y: 7, name: 'Common Jasmine', plant: 'jasmine' },
+      { x: 6, y: 2, name: 'Winter Heather', plant: 'heather' },
+      { x: 9, y: 2, name: 'Bell Heather', plant: 'heather' },
+      { x: 9, y: 6, name: 'Cornish Heather', plant: 'heather' },
     ],
-    drains: [{ x: 2, y: 5 }, { x: 10, y: 8 }, { x: 0, y: 8 }],
+    drains: [{ x: 9, y: 0 }, { x: 0, y: 7 }],
+  },
+  {
+    name: 'One Feed Only', house: 'The Myrtle House', light: 'dusk', w: 11, h: 9,
+    par: 18, budget: 20, pressure: 18, systems: ['cracked', 'delicate'],
+    hint: 'The Variegated Myrtle is delicate — exactly one feed, or she drowns. The cracked merge still wants both branches: join early, then feed her once.',
+    source: { x: 0, y: 4, dir: 1 },
+    tiles: [
+      { x: 1, y: 4, type: 'straight', rot: 0, fixed: true, name: 'the fixed iron gutter' }, { x: 2, y: 4, type: 'tee', rot: 2 }, { x: 3, y: 4, type: 'cap', rot: 2, fixed: true, name: 'the fixed iron cap' },
+      { x: 2, y: 3, type: 'straight', rot: 1, fixed: true, name: 'the fixed iron gutter' }, { x: 2, y: 2, type: 'elbow', rot: 2 }, { x: 3, y: 2, type: 'straight', rot: 0, fixed: true, name: 'the fixed iron gutter' },
+      { x: 4, y: 2, type: 'tee', rot: 1 }, { x: 5, y: 2, type: 'elbow', rot: 0 }, { x: 5, y: 3, type: 'straight', rot: 1, fixed: true, name: 'the fixed iron gutter' },
+      { x: 2, y: 5, type: 'straight', rot: 1, fixed: true, name: 'the fixed iron gutter' }, { x: 2, y: 6, type: 'elbow', rot: 1 }, { x: 3, y: 6, type: 'straight', rot: 0, fixed: true, name: 'the fixed iron gutter' },
+      { x: 4, y: 6, type: 'tee', rot: 0, fixed: true, name: 'the fixed iron tee' }, { x: 5, y: 6, type: 'elbow', rot: 1 }, { x: 5, y: 5, type: 'straight', rot: 1, fixed: true, name: 'the fixed iron gutter' },
+      { x: 5, y: 4, type: 'tee', rot: 0, cracked: true, name: 'the cracked merge gutter' }, { x: 6, y: 4, type: 'straight', rot: 0, fixed: true, name: 'the fixed iron gutter' }, { x: 7, y: 4, type: 'tee', rot: 1 },
+      { x: 8, y: 4, type: 'cap', rot: 2, fixed: true, name: 'the fixed iron cap' }, { x: 7, y: 3, type: 'straight', rot: 1, fixed: true, name: 'the fixed iron gutter' }, { x: 7, y: 2, type: 'elbow', rot: 1, fixed: true, name: 'the fixed iron elbow' },
+      { x: 8, y: 2, type: 'straight', rot: 0, fixed: true, name: 'the fixed iron gutter' }, { x: 9, y: 2, type: 'elbow', rot: 2, fixed: true, name: 'the fixed iron elbow' }, { x: 9, y: 3, type: 'straight', rot: 1, fixed: true, name: 'the fixed iron gutter' },
+      { x: 7, y: 5, type: 'straight', rot: 1, fixed: true, name: 'the fixed iron gutter' }, { x: 7, y: 6, type: 'elbow', rot: 0, fixed: true, name: 'the fixed iron elbow' }, { x: 8, y: 6, type: 'straight', rot: 0, fixed: true, name: 'the fixed iron gutter' },
+      { x: 9, y: 6, type: 'elbow', rot: 3, fixed: true, name: 'the fixed iron elbow' }, { x: 9, y: 5, type: 'straight', rot: 1, fixed: true, name: 'the fixed iron gutter' },
+    ],
+    pots: [
+      { x: 4, y: 1, name: 'Common Myrtle', plant: 'myrtle' },
+      { x: 4, y: 7, name: 'Tarentina Myrtle', plant: 'myrtle' },
+      { x: 9, y: 4, name: 'Variegated Myrtle', plant: 'myrtle', delicate: true },
+    ],
+    drains: [{ x: 10, y: 0 }, { x: 0, y: 8 }],
+  },
+  {
+    name: 'The Storm Glasshouse', house: 'The Jasmine House', light: 'dusk', w: 12, h: 9,
+    par: 19, budget: 21, pressure: 19, systems: ['cracked', 'delicate', 'storm'],
+    hint: 'Storm dusk: the gust will turn the loose elbow by the jasmine one quarter clockwise as the rain falls — leave it one turn shy of true. The cracked merge wants both branches; the Star Jasmine wants one feed only.',
+    source: { x: 0, y: 4, dir: 1 },
+    tiles: [
+      { x: 1, y: 4, type: 'straight', rot: 0, fixed: true, name: 'the fixed iron gutter' }, { x: 2, y: 4, type: 'tee', rot: 3 }, { x: 3, y: 4, type: 'cap', rot: 2, fixed: true, name: 'the fixed iron cap' },
+      { x: 2, y: 5, type: 'straight', rot: 1, fixed: true, name: 'the fixed iron gutter' }, { x: 2, y: 6, type: 'elbow', rot: 2 }, { x: 3, y: 6, type: 'straight', rot: 0, fixed: true, name: 'the fixed iron gutter' },
+      { x: 4, y: 6, type: 'tee', rot: 1 }, { x: 5, y: 6, type: 'elbow', rot: 0, loose: true, name: 'the loose elbow by the jasmine' }, { x: 5, y: 5, type: 'straight', rot: 1, fixed: true, name: 'the fixed iron gutter' },
+      { x: 2, y: 3, type: 'straight', rot: 1, fixed: true, name: 'the fixed iron gutter' }, { x: 2, y: 2, type: 'elbow', rot: 3 }, { x: 3, y: 2, type: 'straight', rot: 0, fixed: true, name: 'the fixed iron gutter' },
+      { x: 4, y: 2, type: 'tee', rot: 2, fixed: true, name: 'the fixed iron tee' }, { x: 5, y: 2, type: 'elbow', rot: 0 }, { x: 5, y: 3, type: 'straight', rot: 1, fixed: true, name: 'the fixed iron gutter' },
+      { x: 5, y: 4, type: 'tee', rot: 1, cracked: true, name: 'the cracked merge gutter' }, { x: 6, y: 4, type: 'straight', rot: 0, fixed: true, name: 'the fixed iron gutter' }, { x: 7, y: 4, type: 'tee', rot: 1 },
+      { x: 8, y: 4, type: 'cap', rot: 2, fixed: true, name: 'the fixed iron cap' }, { x: 7, y: 5, type: 'straight', rot: 1, fixed: true, name: 'the fixed iron gutter' }, { x: 7, y: 6, type: 'tee', rot: 2 },
+      { x: 8, y: 6, type: 'straight', rot: 0, fixed: true, name: 'the fixed iron gutter' }, { x: 9, y: 6, type: 'elbow', rot: 3, fixed: true, name: 'the fixed iron elbow' }, { x: 9, y: 5, type: 'tee', rot: 3, fixed: true, name: 'the fixed iron tee' },
+      { x: 7, y: 3, type: 'straight', rot: 1, fixed: true, name: 'the fixed iron gutter' }, { x: 7, y: 2, type: 'elbow', rot: 1, fixed: true, name: 'the fixed iron elbow' }, { x: 8, y: 2, type: 'straight', rot: 0, fixed: true, name: 'the fixed iron gutter' },
+      { x: 9, y: 2, type: 'elbow', rot: 2, fixed: true, name: 'the fixed iron elbow' }, { x: 9, y: 3, type: 'straight', rot: 1, fixed: true, name: 'the fixed iron gutter' }, { x: 10, y: 5, type: 'straight', rot: 0, fixed: true, name: 'the fixed iron gutter' },
+    ],
+    pots: [
+      { x: 4, y: 7, name: 'Night Jasmine', plant: 'jasmine' },
+      { x: 4, y: 1, name: 'Common Jasmine', plant: 'jasmine' },
+      { x: 7, y: 7, name: 'Winter Jasmine', plant: 'jasmine' },
+      { x: 11, y: 5, name: 'Arabian Jasmine', plant: 'jasmine' },
+      { x: 9, y: 4, name: 'Star Jasmine', plant: 'jasmine', delicate: true },
+    ],
+    drains: [{ x: 11, y: 0 }, { x: 0, y: 8 }],
+    storm: { x: 5, y: 6, name: 'the loose elbow by the jasmine' },
   },
 ];
 
 export const SYSTEMS = [
-  { id: 'cracked', name: 'Cracked gutters', sealed: true,
-    blurb: 'A cracked gutter leaks pressure — feed it twice, or find a shorter run.' },
-  { id: 'delicate', name: 'Delicate pots', sealed: true,
+  { id: 'cracked', name: 'Cracked gutters', sealed: false, house: 10,
+    blurb: 'A cracked gutter leaks pressure — feed it twice so the streams join and restore it.' },
+  { id: 'delicate', name: 'Delicate pots', sealed: false, house: 11,
     blurb: 'Some pots want exactly one feed. Two will drown them.' },
-  { id: 'storm', name: 'The storm gust', sealed: true,
-    blurb: 'Mid-rain, a gust turns one loose gutter. Plan for the turn.' },
+  { id: 'storm', name: 'The storm gust', sealed: false, house: 12,
+    blurb: 'Mid-rain, a gust turns the loose gutter one quarter clockwise. Leave it one turn shy of true.' },
 ];
 
 const key = (x, y) => x + ',' + y;
@@ -568,6 +573,9 @@ export function rain(run) {
 
 export function failReasons(result) {
   const reasons = [];
+  if (result.stormApplied) {
+    reasons.push(`The gust turned ${result.stormApplied.name} as the rain fell.`);
+  }
   for (const name of result.dryPots) reasons.push(`The ${name} stayed dry.`);
   for (const name of result.drownedPots) reasons.push(`The ${name} drowned — it wanted exactly one feed.`);
   const kinds = new Set(result.spills.map((s) => s.kind));
