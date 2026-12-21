@@ -1,4 +1,4 @@
-// The Glasshouse Rain v0.4.0 — browser shell over the pure sim in
+// The Glasshouse Rain v0.5.0 — browser shell over the pure sim in
 // physics.js. Canvas 2D, no build step, no CDN. Victorian glasshouse
 // at dawn rain: deep teal ironwork, terracotta, sage, amber lantern
 // light, rain-streaked panes. The flow path is never previewed —
@@ -43,6 +43,7 @@ let animating = false; // rain flow in progress
 let flowStart = 0;
 let resultShown = false;
 let shakeUntil = 0;
+const splashedPots = new Set();
 let toastTimer = 0;
 const tileAnim = new Map(); // index -> {from, to, start} display rotation in quarter turns
 const particles = [];
@@ -138,7 +139,7 @@ function boardLayout() {
   const cell = Math.max(34, Math.min(availW / level.w, availH / level.h, 124));
   const bw = cell * level.w, bh = cell * level.h;
   const ox = labelW + (W - labelW - bw) / 2;
-  const oy = 76 + (availH - bh) * (H > W ? 0.30 : 0.5);
+  const oy = 76 + (availH - bh) * (H > W ? 0.38 : 0.5);
   return { cell, bw, bh, ox, oy };
 }
 const cellCenter = (lay, x, y) => [lay.ox + (x + 0.5) * lay.cell, lay.oy + (y + 0.5) * lay.cell];
@@ -218,6 +219,17 @@ function drawBackground(t) {
     ctx.fill();
   }
 
+  // clipped hedge scalloping the garden's near edge
+  ctx.fillStyle = light.tree;
+  const hedgeY = H * 0.815;
+  const hedgeR = Math.min(W, H) * 0.045;
+  for (let x = -hedgeR; x < W + hedgeR; x += hedgeR * 1.55) {
+    ctx.beginPath();
+    ctx.arc(x + hedgeR * 0.4 * hash(Math.round(x), 41), hedgeY, hedgeR * (0.8 + hash(Math.round(x), 43) * 0.45), Math.PI, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.fillRect(0, hedgeY, W, H - hedgeY);
+
   // glass panes: mullions + arched ribs, deep teal ironwork
   ctx.strokeStyle = 'rgba(18,48,46,0.85)';
   ctx.lineWidth = 5;
@@ -273,6 +285,19 @@ function drawBackground(t) {
     ctx.beginPath(); ctx.arc(x, y, d.w * 1.15, 0, Math.PI * 2); ctx.fill();
   }
 
+  // condensation: a held breath of tiny droplets on every pane
+  for (let i = 0; i < 150; i++) {
+    const x = hash(i, 51) * W, y = hash(i, 53) * H;
+    const r = 0.8 + hash(i, 57) * 1.9;
+    ctx.fillStyle = `rgba(215,240,235,${0.10 + hash(i, 59) * 0.22})`;
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+    if (hash(i, 61) > 0.82) {
+      ctx.strokeStyle = 'rgba(215,240,235,0.16)';
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y - r * 7); ctx.stroke();
+    }
+  }
+
   // hanging lanterns, amber, gently swaying
   for (const [fx, fy, s] of [[0.14, 0.16, 1], [0.86, 0.13, 0.85], [0.62, 0.09, 0.65]]) {
     const sway = Math.sin(t / 1600 + fx * 9) * 7;
@@ -302,12 +327,34 @@ function drawBackground(t) {
   // fern silhouettes crowding the bottom corners
   drawFernSilhouette(26, H + 8, Math.min(W, H) * 0.34, 1, t);
   drawFernSilhouette(W - 26, H + 8, Math.min(W, H) * 0.30, -1, t);
-  // stone floor
-  const floor = ctx.createLinearGradient(0, H * 0.93, 0, H);
-  floor.addColorStop(0, 'rgba(38,52,48,0)');
-  floor.addColorStop(1, 'rgba(20,34,32,0.85)');
+  // stone floor slabs with seams and a wet sheen
+  const floorY = H > W * 1.15 ? H * 0.885 : H * 0.93;
+  const floor = ctx.createLinearGradient(0, floorY, 0, H);
+  floor.addColorStop(0, 'rgba(38,52,48,0.25)');
+  floor.addColorStop(0.25, 'rgba(30,44,42,0.72)');
+  floor.addColorStop(1, 'rgba(16,28,26,0.95)');
   ctx.fillStyle = floor;
-  ctx.fillRect(0, H * 0.93, W, H * 0.07);
+  ctx.fillRect(0, floorY, W, H - floorY);
+  ctx.strokeStyle = 'rgba(200,225,215,0.13)';
+  ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.moveTo(0, floorY); ctx.lineTo(W, floorY); ctx.stroke();
+  ctx.strokeStyle = 'rgba(8,16,15,0.55)';
+  const slabW = Math.max(120, W / 7);
+  for (let x = slabW * 0.4; x < W; x += slabW) {
+    ctx.beginPath(); ctx.moveTo(x, floorY); ctx.lineTo(x - slabW * 0.16, H); ctx.stroke();
+  }
+  for (const fy of [0.4, 0.72]) {
+    const y = floorY + (H - floorY) * fy;
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+  }
+  // portrait: the tall glasshouse earns its height — hanging
+  // planters above the bench, spare pots waiting on the floor
+  if (H > W * 1.15) {
+    drawHangingPlanter(W * 0.18, H * 0.145, Math.min(W, H) * 0.085, t);
+    drawHangingPlanter(W * 0.82, H * 0.115, Math.min(W, H) * 0.07, t + 900);
+    drawHangingPlanter(W * 0.52, H * 0.085, Math.min(W, H) * 0.055, t + 1800);
+    drawSparePots(floorY, t);
+  }
 }
 
 function drawFernSilhouette(x, y, size, flip, t) {
@@ -341,6 +388,89 @@ function drawFernSilhouette(x, y, size, flip, t) {
     }
   }
   ctx.restore();
+}
+
+function drawHangingPlanter(x, y, s, t) {
+  const sway = Math.sin(t / 2100 + x) * s * 0.08;
+  ctx.strokeStyle = 'rgba(13,38,36,0.9)'; ctx.lineWidth = 2;
+  for (const dx of [-0.8, 0, 0.8]) {
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x + sway + dx * s, y); ctx.stroke();
+  }
+  ctx.save(); ctx.translate(x + sway, y);
+  const terra = ctx.createLinearGradient(-s, 0, s, 0);
+  terra.addColorStop(0, '#6d3a22'); terra.addColorStop(0.4, '#a85a38'); terra.addColorStop(1, '#5c2f1b');
+  ctx.fillStyle = terra;
+  ctx.beginPath();
+  ctx.moveTo(-s, 0); ctx.lineTo(s, 0); ctx.lineTo(s * 0.62, s * 0.95);
+  ctx.quadraticCurveTo(0, s * 1.12, -s * 0.62, s * 0.95);
+  ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#8f4a2c';
+  roundRect(-s * 1.08, -s * 0.18, s * 2.16, s * 0.3, s * 0.08); ctx.fill();
+  // trailing stems with round leaves, swaying over the rim
+  ctx.lineCap = 'round';
+  for (let i = 0; i < 9; i++) {
+    const dx = (i - 4) * s * 0.22;
+    const len = s * (1.1 + hash(i, Math.round(x)) * 1.5);
+    const drift = Math.sin(t / 1700 + i * 1.3) * s * 0.12;
+    ctx.strokeStyle = 'rgba(53,96,63,0.92)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(dx, -s * 0.1);
+    ctx.quadraticCurveTo(dx * 1.5 + drift, len * 0.55, dx * 1.35 + drift, len);
+    ctx.stroke();
+    ctx.fillStyle = i % 2 ? '#4d7d52' : '#64955f';
+    for (let k = 1; k <= 4; k++) {
+      const f = k / 4.5;
+      ctx.beginPath();
+      ctx.ellipse(dx * (1 + f * 0.4) + drift * f + (k % 2 ? 5 : -5), len * f,
+        s * 0.13, s * 0.085, k % 2 ? 0.7 : -0.7, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  // crown of leaves above the rim
+  ctx.fillStyle = '#557f57';
+  for (let i = 0; i < 7; i++) {
+    const a = Math.PI + i / 6 * Math.PI;
+    ctx.beginPath();
+    ctx.ellipse(Math.cos(a) * s * 0.55, -s * 0.22 + Math.sin(a) * s * 0.3,
+      s * 0.3, s * 0.16, a + Math.PI / 2, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawSparePots(floorY, t) {
+  // a row of waiting pots and the watering can, silhouetted
+  // against the dusk glass along the stone floor
+  const base = floorY + (H - floorY) * 0.16;
+  const s = Math.min(W, H) * 0.052;
+  const spots = [[0.58, 1], [0.70, 0.78], [0.80, 1.14], [0.92, 0.86]];
+  for (const [fx, k] of spots) {
+    const x = W * fx, w = s * k, h = s * 1.25 * k;
+    ctx.fillStyle = 'rgba(10,22,20,0.88)';
+    ctx.beginPath();
+    ctx.moveTo(x - w, base - h); ctx.lineTo(x + w, base - h);
+    ctx.lineTo(x + w * 0.68, base); ctx.lineTo(x - w * 0.68, base);
+    ctx.closePath(); ctx.fill();
+    roundRect(x - w * 1.1, base - h - s * 0.16 * k, w * 2.2, s * 0.24 * k, 3); ctx.fill();
+    ctx.strokeStyle = 'rgba(24,52,44,0.95)'; ctx.lineCap = 'round';
+    for (let i = 0; i < 5; i++) {
+      const ang = -Math.PI / 2 + (i - 2) * 0.4 + Math.sin(t / 2000 + fx * 20 + i) * 0.02;
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(x, base - h);
+      ctx.quadraticCurveTo(x + Math.cos(ang) * w * 1.1, base - h + Math.sin(ang) * h * 0.8,
+        x + Math.cos(ang) * w * 1.7, base - h + Math.sin(ang) * h * 1.15);
+      ctx.stroke();
+    }
+  }
+  // watering can
+  const x = W * 0.44, y = base;
+  ctx.fillStyle = 'rgba(10,22,20,0.9)';
+  roundRect(x - s * 0.85, y - s * 1.05, s * 1.7, s * 1.05, s * 0.22); ctx.fill();
+  ctx.strokeStyle = 'rgba(10,22,20,0.9)'; ctx.lineWidth = s * 0.2; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(x - s * 0.7, y - s * 0.75); ctx.lineTo(x - s * 1.75, y - s * 1.45); ctx.stroke();
+  ctx.beginPath(); ctx.arc(x + s * 0.15, y - s * 1.05, s * 0.62, Math.PI, Math.PI * 2); ctx.stroke();
+  ctx.beginPath();
+  ctx.ellipse(x - s * 1.85, y - s * 1.5, s * 0.34, s * 0.2, -0.7, 0, Math.PI * 2);
+  ctx.fill();
 }
 
 function roundRect(x, y, w, h, r) {
@@ -397,28 +527,68 @@ function drawBoard(t) {
   ctx.lineWidth = 1.6;
   roundRect(ox - 9, oy - 9, bw + 18, bh + 18, 10);
   ctx.stroke();
-  // slats + cell grid
+  // bench planks: one weathered board per row, grain, knots,
+  // plank-end seams and nail heads — timber, not checkerboard
+  for (let y = 0; y < level.h; y++) {
+    const rv = hash(y * 13 + levelIndex * 7, 3);
+    const plank = ctx.createLinearGradient(ox, oy + y * cell, ox, oy + (y + 1) * cell);
+    const warm = 0.05 + rv * 0.07;
+    plank.addColorStop(0, `rgba(255,222,170,${warm + 0.05})`);
+    plank.addColorStop(0.12, `rgba(255,222,170,${warm * 0.4})`);
+    plank.addColorStop(0.88, `rgba(12,7,2,${0.05 + rv * 0.06})`);
+    plank.addColorStop(1, 'rgba(8,5,2,0.30)');
+    ctx.fillStyle = plank;
+    ctx.fillRect(ox, oy + y * cell, bw, cell);
+    // plank-end seams, staggered row to row
+    ctx.strokeStyle = 'rgba(16,10,4,0.4)'; ctx.lineWidth = 1.6;
+    for (let sx = (rv * 3) % 1; sx < level.w; sx += 3.4) {
+      ctx.beginPath();
+      ctx.moveTo(ox + sx * cell, oy + y * cell + 2);
+      ctx.lineTo(ox + sx * cell, oy + (y + 1) * cell - 2);
+      ctx.stroke();
+    }
+    // nail heads near the plank ends
+    ctx.fillStyle = 'rgba(24,18,12,0.75)';
+    for (const nx of [0.12, level.w - 0.12]) {
+      ctx.beginPath();
+      ctx.arc(ox + nx * cell, oy + (y + 0.5) * cell, 2.4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
   for (let y = 0; y < level.h; y++) for (let x = 0; x < level.w; x++) {
     const v = hash(x * 7 + levelIndex * 31, y * 11);
     ctx.fillStyle = (x + y) % 2
-      ? `rgba(255,226,180,${0.03 + v * 0.05})`
-      : `rgba(10,6,2,${0.06 + v * 0.09})`;
+      ? `rgba(255,226,180,${0.015 + v * 0.03})`
+      : `rgba(10,6,2,${0.03 + v * 0.05})`;
     ctx.fillRect(ox + x * cell, oy + y * cell, cell, cell);
-    ctx.strokeStyle = 'rgba(30,20,10,0.16)';
-    ctx.lineWidth = 1;
-    for (let g = 0; g < 2; g++) {
-      const gy = oy + y * cell + cell * (0.3 + g * 0.38) + (v - 0.5) * 6;
+    for (let g = 0; g < 3; g++) {
+      const gv = hash(x * 17 + g * 29, y * 19 + levelIndex);
+      ctx.strokeStyle = `rgba(28,18,8,${0.10 + gv * 0.12})`;
+      ctx.lineWidth = 1;
+      const gy = oy + y * cell + cell * (0.2 + g * 0.3) + (gv - 0.5) * 7;
       ctx.beginPath();
-      ctx.moveTo(ox + x * cell + 6, gy);
-      ctx.quadraticCurveTo(ox + (x + 0.5) * cell, gy + (v - 0.5) * 9, ox + (x + 1) * cell - 6, gy);
+      ctx.moveTo(ox + x * cell + 5, gy);
+      ctx.quadraticCurveTo(ox + (x + 0.5) * cell, gy + (gv - 0.5) * 10, ox + (x + 1) * cell - 5, gy + (v - 0.5) * 5);
       ctx.stroke();
     }
-    if (v > 0.78) { // moss in a bench corner
-      ctx.fillStyle = 'rgba(95,130,80,0.35)';
-      ctx.beginPath();
-      ctx.ellipse(ox + x * cell + cell * 0.16, oy + (y + 1) * cell - cell * 0.12,
-        cell * 0.15, cell * 0.07, 0.3, 0, Math.PI * 2);
-      ctx.fill();
+    if (v > 0.86) { // a knot in the timber
+      const kx = ox + (x + 0.3 + v * 0.4) * cell, ky = oy + (y + 0.55) * cell;
+      ctx.strokeStyle = 'rgba(30,19,9,0.5)'; ctx.lineWidth = 1.4;
+      for (const kr of [0.045, 0.085]) {
+        ctx.beginPath(); ctx.ellipse(kx, ky, cell * kr, cell * kr * 0.62, 0.2, 0, Math.PI * 2); ctx.stroke();
+      }
+      ctx.fillStyle = 'rgba(24,15,7,0.65)';
+      ctx.beginPath(); ctx.ellipse(kx, ky, cell * 0.022, cell * 0.015, 0.2, 0, Math.PI * 2); ctx.fill();
+    }
+    if (v > 0.72) { // moss creeping from a bench corner
+      for (let m = 0; m < 4; m++) {
+        const mv = hash(x * 23 + m * 7, y * 29);
+        ctx.fillStyle = `rgba(${80 + mv * 40},${118 + mv * 34},70,${0.22 + mv * 0.2})`;
+        ctx.beginPath();
+        ctx.ellipse(ox + x * cell + cell * (0.08 + mv * 0.2), oy + (y + 1) * cell - cell * (0.05 + mv * 0.1),
+          cell * (0.07 + mv * 0.09), cell * 0.045, 0.3, 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
   }
   ctx.strokeStyle = 'rgba(20,14,8,0.35)';
@@ -429,6 +599,26 @@ function drawBoard(t) {
   for (let y = 1; y < level.h; y++) {
     ctx.beginPath(); ctx.moveTo(ox, oy + y * cell); ctx.lineTo(ox + bw, oy + y * cell); ctx.stroke();
   }
+
+  // iron corner brackets bolted over the bench frame
+  for (const [bx, by, dx, dy] of [[ox - 16, oy - 16, 1, 1], [ox + bw + 16, oy - 16, -1, 1],
+                                  [ox - 16, oy + bh + 16, 1, -1], [ox + bw + 16, oy + bh + 16, -1, -1]]) {
+    ctx.strokeStyle = '#122e2a'; ctx.lineWidth = 7; ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(bx + dx * 34, by + dy * 3.5);
+    ctx.lineTo(bx + dx * 3.5, by + dy * 3.5);
+    ctx.lineTo(bx + dx * 3.5, by + dy * 34);
+    ctx.stroke();
+    ctx.fillStyle = '#c9a45c';
+    for (const [rx, ry] of [[26, 3.5], [3.5, 26]]) {
+      ctx.beginPath(); ctx.arc(bx + dx * rx, by + dy * ry, 2.8, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+  // front lip: the bench has thickness, lit along its top edge
+  ctx.fillStyle = 'rgba(24,16,9,0.85)';
+  roundRect(ox - 16, oy + bh + 13, bw + 32, 9, 4); ctx.fill();
+  ctx.fillStyle = 'rgba(227,192,120,0.35)';
+  ctx.fillRect(ox - 10, oy + bh + 13, bw + 20, 1.6);
 
   const occupied = new Set();
   level.tiles.forEach((tile) => occupied.add(tile.x + ',' + tile.y));
@@ -441,16 +631,70 @@ function drawBoard(t) {
     if (occupied.has(x + ',' + y)) continue;
     const [cx, cy] = cellCenter(lay, x, y);
     const h = hash(x * 3 + levelIndex * 17, y * 5);
-    if (h < 0.34) drawSeedling(cx, cy + cell * 0.22, cell * 0.34, t + x * 300);
-    else if (h < 0.5) {
-      ctx.fillStyle = 'rgba(120,128,118,0.8)';
+    if (h < 0.30) drawSeedling(cx, cy + cell * 0.22, cell * 0.34, t + x * 300);
+    else if (h < 0.42) { // a smooth stone, moss on its shoulder
+      ctx.fillStyle = 'rgba(120,128,118,0.85)';
       ctx.beginPath();
       ctx.ellipse(cx, cy + cell * 0.18, cell * 0.17, cell * 0.11, 0.2, 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillStyle = 'rgba(190,200,185,0.5)';
+      ctx.fillStyle = 'rgba(190,200,185,0.55)';
       ctx.beginPath();
       ctx.ellipse(cx - cell * 0.05, cy + cell * 0.13, cell * 0.08, cell * 0.045, 0.2, 0, Math.PI * 2);
       ctx.fill();
+      ctx.fillStyle = 'rgba(95,130,80,0.6)';
+      ctx.beginPath();
+      ctx.ellipse(cx + cell * 0.09, cy + cell * 0.12, cell * 0.07, cell * 0.04, 0.4, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (h < 0.52) { // fallen leaf, amber gone sage at the edges
+      ctx.save(); ctx.translate(cx, cy + cell * 0.16); ctx.rotate(h * 9);
+      ctx.fillStyle = 'rgba(176,116,52,0.8)';
+      ctx.beginPath();
+      ctx.moveTo(-cell * 0.16, 0);
+      ctx.quadraticCurveTo(0, -cell * 0.13, cell * 0.17, 0);
+      ctx.quadraticCurveTo(0, cell * 0.11, -cell * 0.16, 0);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(90,58,26,0.8)'; ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.moveTo(-cell * 0.16, 0); ctx.lineTo(cell * 0.2, 0); ctx.stroke();
+      ctx.restore();
+    } else if (h < 0.60) { // terracotta shard from a broken pot
+      ctx.save(); ctx.translate(cx, cy + cell * 0.18); ctx.rotate(h * 7);
+      ctx.fillStyle = 'rgba(168,84,50,0.9)';
+      ctx.beginPath();
+      ctx.moveTo(-cell * 0.15, cell * 0.06);
+      ctx.quadraticCurveTo(-cell * 0.02, -cell * 0.13, cell * 0.15, -cell * 0.04);
+      ctx.lineTo(cell * 0.1, cell * 0.09);
+      ctx.quadraticCurveTo(0, cell * 0.03, -cell * 0.15, cell * 0.06);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,220,190,0.4)'; ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(-cell * 0.12, cell * 0.02);
+      ctx.quadraticCurveTo(0, -cell * 0.08, cell * 0.13, -cell * 0.03);
+      ctx.stroke();
+      ctx.restore();
+    } else if (h < 0.67) { // coil of twine
+      ctx.strokeStyle = 'rgba(169,141,85,0.85)'; ctx.lineWidth = 1.8;
+      for (const rr of [0.05, 0.09, 0.13]) {
+        ctx.beginPath();
+        ctx.ellipse(cx, cy + cell * 0.17, cell * rr, cell * rr * 0.62, 0.15, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.beginPath();
+      ctx.moveTo(cx + cell * 0.12, cy + cell * 0.2);
+      ctx.quadraticCurveTo(cx + cell * 0.24, cy + cell * 0.26, cx + cell * 0.3, cy + cell * 0.18);
+      ctx.stroke();
+    } else if (h < 0.74) { // a spare plant label stuck in the bench crack
+      ctx.save(); ctx.translate(cx, cy + cell * 0.24); ctx.rotate(-0.09 + h * 0.2);
+      ctx.fillStyle = '#8a6a44';
+      ctx.fillRect(-1.6, -cell * 0.2, 3.2, cell * 0.22);
+      ctx.fillStyle = 'rgba(243,232,207,0.92)';
+      roundRect(-cell * 0.15, -cell * 0.36, cell * 0.3, cell * 0.17, 3); ctx.fill();
+      ctx.strokeStyle = '#a98d55'; ctx.lineWidth = 1.1; ctx.stroke();
+      ctx.strokeStyle = 'rgba(90,72,44,0.75)';
+      ctx.beginPath();
+      ctx.moveTo(-cell * 0.1, -cell * 0.29); ctx.lineTo(cell * 0.08, -cell * 0.29);
+      ctx.moveTo(-cell * 0.1, -cell * 0.235); ctx.lineTo(cell * 0.04, -cell * 0.235);
+      ctx.stroke();
+      ctx.restore();
     }
   }
 
@@ -458,6 +702,32 @@ function drawBoard(t) {
   level.tiles.forEach((tile, i) => drawGutter(lay, tile, i, t));
   drawCistern(lay, level, t);
   level.pots.forEach((pot, i) => drawPot(lay, pot, i, t));
+  // the moment water reaches a pot: splash + plink, once each
+  if (run && run.result && animating) {
+    level.pots.forEach((pot, i) => {
+      if (potWetAmount(i) > 0.04 && !splashedPots.has(i)) {
+        splashedPots.add(i);
+        const [px, py] = cellCenter(lay, pot.x, pot.y);
+        spawnSplash(px, py - cell * 0.18, 16, '#a8ddd2');
+        sfx.splash();
+      }
+    });
+    // a cracked gutter under pressure sprays from its crack
+    level.tiles.forEach((tile, i) => {
+      if (!tile.cracked) return;
+      const step = wetStepOf(i);
+      if (step === null || flowProgress() < step + 0.4) return;
+      if (Math.random() < 0.45) {
+        const [gx, gy] = cellCenter(lay, tile.x, tile.y);
+        particles.push({
+          x: gx - cell * 0.1, y: gy + cell * 0.12,
+          vx: -40 - Math.random() * 70, vy: 30 + Math.random() * 60,
+          life: 0, ttl: 0.4 + Math.random() * 0.3,
+          r: 1.4 + Math.random() * 1.8, color: '#96d7cd', grav: 1,
+        });
+      }
+    });
+  }
 
   // spills drip once the water reaches them
   if (run && run.result) {
@@ -574,22 +844,50 @@ function drawGutter(lay, tile, index, t) {
 
   const step = wetStepOf(index);
   const fill = step === null ? 0 : Math.max(0, Math.min(1, flowProgress() - step + 0.35));
-  const drawChannel = (width, style, dash) => {
+  // verdigris patina speckling the insert, older on fixed iron
+  for (let i = 0; i < 9; i++) {
+    const pa = hash(index * 31 + i * 7, 71) * Math.PI * 2;
+    const pr = r * (0.25 + hash(index * 17 + i * 11, 73) * 0.68);
+    ctx.fillStyle = `rgba(110,175,160,${tile.fixed ? 0.20 : 0.13})`;
+    ctx.beginPath();
+    ctx.arc(cx + Math.cos(pa) * pr, cy + Math.sin(pa) * pr, 1.4 + hash(i, index + 3) * 2.6, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  const drawChannel = (width, style, dash, shift = 0) => {
     ctx.strokeStyle = style;
     ctx.lineWidth = width;
     ctx.lineCap = 'round';
     if (dash) ctx.setLineDash(dash); else ctx.setLineDash([]);
     for (const d of TILE_SHAPES[tile.type]) {
       const a = angle + (d - 1) * Math.PI / 2; // dir 1 = east = angle 0
-      const ex = cx + Math.cos(a) * cell * 0.50;
-      const ey = cy + Math.sin(a) * cell * 0.50;
-      ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(ex, ey); ctx.stroke();
+      const px = -Math.sin(a) * shift, py = Math.cos(a) * shift;
+      const ex = cx + Math.cos(a) * cell * 0.50 + px;
+      const ey = cy + Math.sin(a) * cell * 0.50 + py;
+      ctx.beginPath(); ctx.moveTo(cx + px, cy + py); ctx.lineTo(ex, ey); ctx.stroke();
     }
     ctx.setLineDash([]);
   };
   drawChannel(cell * 0.27, tile.fixed ? '#57665f' : '#b08a3e');
   drawChannel(cell * 0.27, 'rgba(255,240,200,0.20)');
   drawChannel(cell * 0.185, '#17322e');
+  // groove shading: a lit lip and a shadowed lip inside the channel
+  drawChannel(cell * 0.045, 'rgba(240,255,248,0.30)', null, -cell * 0.062);
+  drawChannel(cell * 0.04, 'rgba(4,12,10,0.45)', null, cell * 0.068);
+  // flared mouths where the channel leaves the tile
+  for (const d of TILE_SHAPES[tile.type]) {
+    const a = angle + (d - 1) * Math.PI / 2;
+    const mx = cx + Math.cos(a) * cell * 0.485, my = cy + Math.sin(a) * cell * 0.485;
+    ctx.save(); ctx.translate(mx, my); ctx.rotate(a);
+    ctx.strokeStyle = tile.fixed ? 'rgba(139,154,146,0.85)' : 'rgba(227,192,120,0.9)';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.ellipse(0, 0, cell * 0.028, cell * 0.105, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.restore();
+  }
+  if (tile.fixed) { // rust weeping from the locked hub
+    ctx.strokeStyle = 'rgba(150,84,40,0.4)'; ctx.lineWidth = 3.4; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(cx + cell * 0.05, cy + cell * 0.06);
+    ctx.lineTo(cx + cell * 0.07, cy + cell * 0.3); ctx.stroke();
+  }
   if (fill > 0) {
     ctx.save();
     ctx.beginPath(); ctx.arc(cx, cy, r + cell * 0.13, 0, Math.PI * 2); ctx.clip();
@@ -707,6 +1005,15 @@ function drawCistern(lay, level, t) {
       ctx.fill();
     }
   }
+  // verdigris bloom on the copper, heaviest low on the belly
+  for (let i = 0; i < 12; i++) {
+    const px = x + w * (0.1 + hash(i, 83) * 0.8);
+    const py = y + h * (0.35 + hash(i, 89) * 0.55);
+    ctx.fillStyle = `rgba(96,168,152,${0.10 + hash(i, 97) * 0.16})`;
+    ctx.beginPath();
+    ctx.ellipse(px, py, w * (0.05 + hash(i, 101) * 0.09), h * 0.035, hash(i, 103), 0, Math.PI * 2);
+    ctx.fill();
+  }
   // water gauge glass
   const gx = cx - w * 0.30, gy = y + h * 0.40, gw = w * 0.13, gh = h * 0.32;
   ctx.fillStyle = 'rgba(220,240,235,0.28)';
@@ -719,6 +1026,11 @@ function drawCistern(lay, level, t) {
   ctx.fill();
   ctx.strokeStyle = '#3a2413'; ctx.lineWidth = 1.6;
   roundRect(gx, gy, gw, gh, gw * 0.5); ctx.stroke();
+  ctx.strokeStyle = 'rgba(58,36,19,0.85)'; ctx.lineWidth = 1.3;
+  for (let i = 1; i <= 3; i++) {
+    const ty = gy + gh * i / 4;
+    ctx.beginPath(); ctx.moveTo(gx + gw, ty); ctx.lineTo(gx + gw + 4.5, ty); ctx.stroke();
+  }
   // spout toward its direction, dripping before the rain
   const d = DIRS[level.source.dir];
   const sx = cx + d.dx * w * 0.5, sy = cy + d.dy * h * 0.5;
@@ -786,6 +1098,20 @@ function drawPot(lay, pot, index, t) {
   ctx.quadraticCurveTo(cx, topY + ph + cell * 0.045, cx - pw * 0.34, topY + ph);
   ctx.closePath(); ctx.fill();
   ctx.strokeStyle = 'rgba(70,34,18,0.8)'; ctx.lineWidth = 1.8; ctx.stroke();
+  // kiln speckle and a thumbprint swirl in the clay
+  for (let i = 0; i < 10; i++) {
+    const px = cx + (hash(i, index * 7 + 2) - 0.5) * pw * 0.72;
+    const py = topY + ph * (0.15 + hash(i, index * 11 + 5) * 0.75);
+    ctx.fillStyle = `rgba(255,226,196,${0.10 + hash(i, 3) * 0.14})`;
+    ctx.beginPath(); ctx.arc(px, py, 1.3 + hash(i, 7) * 1.8, 0, Math.PI * 2); ctx.fill();
+  }
+  if (wet > 0.5) { // rain sheen down the watered clay
+    ctx.strokeStyle = 'rgba(200,240,232,0.35)'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(cx - pw * 0.3, topY + ph * 0.12);
+    ctx.quadraticCurveTo(cx - pw * 0.34, topY + ph * 0.55, cx - pw * 0.26, topY + ph * 0.9);
+    ctx.stroke();
+  }
   // incised band + saucer
   ctx.strokeStyle = 'rgba(255,220,190,0.35)'; ctx.lineWidth = 2;
   ctx.beginPath();
@@ -1128,7 +1454,18 @@ function spawnSplash(x, y, n, color) {
       vx: (Math.random() - 0.5) * 190,
       vy: -Math.random() * 190 - 40,
       life: 0, ttl: 0.55 + Math.random() * 0.5,
-      r: 1.6 + Math.random() * 2.6, color,
+      r: 1.6 + Math.random() * 2.6, color, grav: 1,
+    });
+  }
+}
+function spawnLeaves(x, y, n) {
+  for (let i = 0; i < n; i++) {
+    particles.push({
+      x: x + (Math.random() - 0.5) * 260, y: y + (Math.random() - 0.5) * 120,
+      vx: 130 + Math.random() * 190, vy: -30 + Math.random() * 60,
+      life: 0, ttl: 1.1 + Math.random() * 0.8,
+      r: 2.4 + Math.random() * 2.6,
+      color: ['#7d9b6a', '#a8b87a', '#c9a45c'][i % 3], grav: 0.16, leaf: true,
     });
   }
 }
@@ -1137,11 +1474,15 @@ function drawParticles(dt) {
     const p = particles[i];
     p.life += dt;
     if (p.life > p.ttl) { particles.splice(i, 1); continue; }
-    p.vy += 520 * dt;
+    p.vy += 520 * (p.grav ?? 1) * dt;
+    if (p.leaf) p.vy += Math.sin(p.life * 9 + p.r * 7) * 130 * dt;
     p.x += p.vx * dt; p.y += p.vy * dt;
     ctx.globalAlpha = 1 - p.life / p.ttl;
     ctx.fillStyle = p.color;
-    ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath();
+    if (p.leaf) ctx.ellipse(p.x, p.y, p.r * 1.7, p.r * 0.75, p.life * 6 + p.r, 0, Math.PI * 2);
+    else ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+    ctx.fill();
   }
   ctx.globalAlpha = 1;
 }
@@ -1183,7 +1524,10 @@ function refreshHud() {
       : run.result.pots[i].wet ? 'drank ✓' : 'still dry';
     li.className = run.result && run.result.pots[i].wet && !run.result.pots[i].drowned ? 'wet' : '';
     li.innerHTML = '';
-    li.append(document.createTextNode(pot.delicate ? `${pot.name} (delicate — one feed)` : pot.name));
+    const nameSpan = document.createElement('span');
+    nameSpan.className = 'pot-name';
+    nameSpan.textContent = pot.delicate ? `${pot.name} (delicate — one feed)` : pot.name;
+    li.append(nameSpan);
     const span = document.createElement('span');
     span.className = 'pot-state';
     span.textContent = state;
@@ -1239,7 +1583,7 @@ function buildMenu() {
     card.querySelector('h3').textContent = level.name;
     card.querySelector('.card-house').textContent = level.house;
     card.querySelector('.card-meta').textContent = locked
-      ? 'Water the glasshouse before this one to open its door.'
+      ? 'Water the house before to open its door.'
       : `${level.pots.map((p) => p.name).join(' · ')} — par ${level.par} turns, ${level.budget} hands.`;
     if (!locked) card.addEventListener('click', () => { ensureAudio(); startLevel(i); });
     groupEl.appendChild(card);
@@ -1265,6 +1609,8 @@ function buildMenu() {
 
 function showMenu() {
   screen = 'menu';
+  const board = $('menu-board');
+  board.classList.remove('enter'); void board.offsetWidth; board.classList.add('enter');
   paused = false;
   $('menu').hidden = false;
   $('hud').hidden = true;
@@ -1280,6 +1626,7 @@ function startLevel(i) {
   run = createRun(LEVELS[i]);
   tileAnim.clear();
   particles.length = 0;
+  splashedPots.clear();
   animating = false;
   resultShown = false;
   paused = false;
@@ -1292,6 +1639,10 @@ function startLevel(i) {
   $('hud').hidden = false;
   $('label').hidden = false;
   $('controls-bar').hidden = false;
+  for (const id of ['hud', 'label', 'controls-bar']) {
+    const el = $(id);
+    el.classList.remove('enter'); void el.offsetWidth; el.classList.add('enter');
+  }
   refreshHud();
 }
 
@@ -1313,6 +1664,10 @@ function tryRotate(index) {
     return false;
   }
   tileAnim.set(index, { from: before, to: before + 1, start: performance.now() });
+  const lay = boardLayout();
+  const tile = LEVELS[levelIndex].tiles[index];
+  const [tx, ty] = cellCenter(lay, tile.x, tile.y);
+  spawnSplash(tx, ty, 7, '#e3c078'); // brass dust off the turning insert
   sfx.turn();
   refreshHud();
   return true;
@@ -1324,6 +1679,7 @@ function tryRain() {
   const out = rain(run);
   if (!out.ok) { toast(out.denied); sfx.denied(); return false; }
   animating = true;
+  splashedPots.clear();
   flowStart = performance.now();
   sfx.rain();
   if (out.result.stormApplied) {
@@ -1332,6 +1688,10 @@ function tryRain() {
     setTimeout(() => {
       toast(`The gust turns ${out.result.stormApplied.name} as the rain falls.`, 2400);
       noiseBurst(0.7, 500, 0.16, 0, 'bandpass');
+      const lay = boardLayout();
+      const tile = LEVELS[levelIndex].tiles[i];
+      const [lx, ly] = cellCenter(lay, tile.x, tile.y);
+      spawnLeaves(lx - lay.cell * 1.6, ly, 22);
     }, 260);
   }
   refreshHud();

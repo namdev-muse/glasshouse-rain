@@ -1,4 +1,4 @@
-// The Glasshouse Rain v0.4.0 — pure deterministic simulation.
+// The Glasshouse Rain v0.5.0 — pure deterministic simulation.
 // No DOM, no canvas, no Math.random: gutter rotation rules, named
 // denials, the rain flow, the exact BFS solver, and the three depth
 // systems (cracked gutters, delicate pots, the storm gust) bound
@@ -15,7 +15,7 @@
 // There is no oracle: openings are
 // drawn truthfully, but the flow path is never shown before the rain.
 
-export const VERSION = '0.4.0';
+export const VERSION = '0.5.0';
 
 // Directions: 0 north, 1 east, 2 south, 3 west.
 export const DIRS = [

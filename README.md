@@ -35,7 +35,7 @@ branching crack and a rust weep — feed them twice), delicate pots
 (a porcelain rim and a white twine bow — exactly one feed), and a
 loose gutter in a dashed amber ring that the gust will turn.
 
-## The glasshouses (v0.4.0)
+## The glasshouses (v0.5.0)
 
 The day relights the scene as you go: dawn houses, morning houses,
 then storm dusk with the lanterns burning brighter.
@@ -82,6 +82,12 @@ pressure until a second feed joins, delicate pots that want
 exactly one feed, and the storm gust on a loose gutter. Each is
 named on the plant label of the house where it binds, and every
 fail names the crack, the drowned pot, or the gust.
+
+At v0.5.0 the presentation got its max-out pass: a plank bench
+with grain, knots and moss, verdigris-patined brass gutters with
+flared mouths, condensation on the panes, hanging planters and
+spare pots in portrait, splash-and-plink as each pot drinks, and
+a seed-packet board that fits a 720p screen whole.
 
 ## Screenshots
 

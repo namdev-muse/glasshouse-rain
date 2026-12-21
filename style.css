@@ -1,4 +1,4 @@
-/* The Glasshouse Rain v0.4.0 — custom UI kit: seed-packet cards,
+/* The Glasshouse Rain v0.5.0 — custom UI kit: seed-packet cards,
    twine-tied plant labels, brass-and-iron buttons, parchment.
    Palette: deep teal ironwork, terracotta, sage, amber lantern. */
 :root {
@@ -63,7 +63,11 @@ button:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
 #hud-pips .pip.par { box-shadow: 0 0 0 2px var(--amber); }
 #hud-hands-text { color: #d9c9a3; font-style: italic; }
 #hud-buttons { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; }
-#hud-buttons button { font-size: 13.5px; padding: 6px 12px; }
+#hud-buttons button {
+  font-size: 13px; padding: 6px 13px; letter-spacing: .06em;
+  text-transform: uppercase; font-variant: small-caps;
+  border-bottom: 2px solid rgba(227,192,120,.65);
+}
 
 /* ---- Twine-tied plant label ---- */
 #label {
@@ -87,8 +91,11 @@ button:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
 #label-house { font-size: 19px; color: var(--teal); margin-bottom: 6px; }
 #label-hint { font-size: 13.5px; line-height: 1.45; font-style: italic; color: #4a3d28; }
 #label-pots { list-style: none; margin-top: 10px; font-size: 13.5px; }
-#label-pots li { padding: 2.5px 0; border-top: 1px dashed #b39b62; }
-#label-pots li .pot-state { float: right; font-style: italic; color: var(--terra); }
+#label-pots li {
+  padding: 2.5px 0; border-top: 1px dashed #b39b62;
+  display: flex; justify-content: space-between; align-items: baseline; gap: 8px;
+}
+#label-pots li .pot-state { font-style: italic; color: var(--terra); white-space: nowrap; }
 #label-pots li.wet .pot-state { color: var(--teal-2); }
 #label-systems { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 5px; }
 .chip {
@@ -241,4 +248,59 @@ button:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
 .chip.live {
   background: linear-gradient(180deg, rgba(227,192,120,.35), rgba(176,138,62,.28));
   border: 1px solid #8a6a2c; color: #43351d; font-weight: 700;
+}
+
+/* ---- M5: showpiece transitions, card spines, compact menu ---- */
+.menu-group:nth-child(1) .card { border-left: 6px solid var(--sage); }
+.menu-group:nth-child(2) .card { border-left: 6px solid var(--amber); }
+.menu-group:nth-child(3) .card { border-left: 6px solid var(--terra); }
+.card { transition: transform .14s ease, box-shadow .14s ease, filter .14s ease; }
+.card:active:not(.locked) { transform: translateY(-1px) rotate(-.5deg) scale(.99); }
+#menu-board.enter { animation: board-in .45s cubic-bezier(.2,1.25,.35,1); }
+@keyframes board-in { from { transform: translateY(22px) scale(.985); opacity: 0; } }
+#hud.enter { animation: hud-in .4s ease both; }
+@keyframes hud-in { from { transform: translateY(-100%); opacity: 0; } }
+#controls-bar.enter { animation: bar-in .4s ease both; }
+@keyframes bar-in { from { transform: translateY(100%); opacity: 0; } }
+#label.enter { animation: label-in .5s cubic-bezier(.25,1.3,.4,1) both; }
+@keyframes label-in {
+  from { transform: rotate(-4deg) translateY(-26px); opacity: 0; }
+  to { transform: rotate(-1.6deg) translateY(0); opacity: 1; }
+}
+#result-seal { animation: seal-stamp .42s cubic-bezier(.2,1.6,.4,1) .12s both; }
+@keyframes seal-stamp {
+  from { transform: rotate(-22deg) scale(2.1); opacity: 0; }
+  60% { transform: rotate(-5deg) scale(.94); opacity: 1; }
+  to { transform: rotate(-7deg) scale(1); opacity: 1; }
+}
+#btn-rain:not(:disabled) { animation: lever-breathe 2.6s ease-in-out infinite; }
+@keyframes lever-breathe {
+  0%, 100% { box-shadow: inset 0 1px 0 #fff3d0, inset 0 -3px 0 rgba(0,0,0,.3), 0 6px 18px rgba(0,0,0,.5); }
+  50% { box-shadow: inset 0 1px 0 #fff3d0, inset 0 -3px 0 rgba(0,0,0,.3), 0 6px 26px rgba(232,169,78,.55); }
+}
+#menu-board { scrollbar-width: thin; scrollbar-color: var(--brass) transparent; }
+@media (prefers-reduced-motion: reduce) {
+  #menu-board.enter, #hud.enter, #controls-bar.enter, #label.enter,
+  #result-seal, #btn-rain:not(:disabled) { animation: none; }
+}
+/* the whole seed-packet board fits a 720p desktop, no scroll */
+@media (max-height: 840px) and (min-width: 641px) {
+  #menu { padding: 8px; }
+  #menu-board { padding: 13px 30px 10px; max-height: calc(100vh - 16px); max-width: 940px; }
+  .menu-kicker { font-size: 10px; }
+  #menu-board h1 { font-size: 34px; margin: 3px 0 5px; }
+  .menu-blurb { font-size: 12.5px; line-height: 1.42; margin-bottom: 8px; max-width: 720px; }
+  #btn-start { font-size: 15.5px; padding: 8px 28px; }
+  #menu-cards { margin: 10px 0 0; }
+  .menu-group { margin-bottom: 7px; }
+  .group-title { margin-bottom: 5px; font-size: 10.5px; }
+  .group-cards { gap: 9px; }
+  .card { padding: 8px 12px 6px; }
+  .card .card-no { font-size: 9.5px; }
+  .card h3 { font-size: 15.5px; margin: 2px 0 1px; }
+  .card .card-house { font-size: 11.5px; }
+  .card .card-meta { margin-top: 4px; font-size: 11px; line-height: 1.35; }
+  #menu-systems { margin-top: 6px; }
+  #menu-foot { margin-top: 5px; font-size: 12px; }
+  #menu-settings { margin-top: 6px; padding-top: 7px; font-size: 12px; }
 }
