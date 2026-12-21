@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Glasshouse Rain — a gutter-turning rain puzzle</title>
+<meta name="description" content="Dawn rain on the glasshouse roof, a cistern full of water, and thirsty pots below. Turn the brass gutters with your limited hands, then let it rain — every pot must drink in one rain.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css?v=0.1.0">
+</head>
+<body>
+<canvas id="scene"></canvas>
+
+<header id="hud" hidden>
+  <div id="hud-title">Glasshouse 1 — First Rain</div>
+  <div id="hud-hands" title="Hands: turns you may spend. The ringed drop is par.">
+    <span id="hud-hands-label">Hands</span><span id="hud-pips" aria-hidden="true"></span>
+    <span id="hud-hands-text"></span>
+  </div>
+  <div id="hud-buttons">
+    <button id="btn-restart" title="Restart the glasshouse (R)">Restart</button>
+    <button id="btn-mute" title="Mute (M)">Sound ♪</button>
+    <button id="btn-pause" title="Pause (P)">Pause</button>
+    <button id="btn-menu" title="Back to the seed packets">Seed packets</button>
+  </div>
+</header>
+
+<aside id="label" hidden>
+  <div class="label-hole" aria-hidden="true"></div>
+  <h2 id="label-house">The Fern House</h2>
+  <p id="label-hint"></p>
+  <ul id="label-pots"></ul>
+  <div id="label-systems"></div>
+</aside>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<section id="menu">
+  <div id="menu-board">
+    <p class="menu-kicker">✦ &nbsp;DAWN RAIN ON THE GLASS&nbsp; ✦</p>
+    <h1>The Glasshouse <span>Rain</span></h1>
+    <p class="menu-blurb">The cistern is full and the pots are thirsty. Turn the brass
+      gutters with the hands you have — each turn costs one — then let it rain.
+      Every pot must drink in that one rain. The channels never lie, but where
+      the water ends up is yours to work out.</p>
+    <button id="btn-start">Open the glasshouse</button>
+    <div id="menu-cards"></div>
+    <div id="menu-systems"></div>
+    <p id="menu-foot">No glasshouse watered yet. The rain is waiting.</p>
+    <div id="menu-settings">
+      <label><input type="checkbox" id="set-shake"> Reduce shake</label>
+      <label><input type="checkbox" id="set-flash"> Reduce flashing</label>
+      <label><input type="checkbox" id="set-sound" checked> Sound</label>
+      <label>Volume <input type="range" id="set-volume" min="0" max="100" value="70"></label>
+    </div>
+  </div>
+</section>
+
+<section id="result" hidden>
+  <div id="result-card">
+    <div id="result-seal">S</div>
+    <h2 id="result-title">Every pot drank</h2>
+    <p id="result-line"></p>
+    <ul id="result-reasons"></ul>
+    <div id="result-buttons">
+      <button id="btn-next">Next glasshouse</button>
+      <button id="btn-replay">Water it again</button>
+      <button id="btn-result-menu">Seed packets</button>
+    </div>
+  </div>
+</section>
+
+<section id="paused" hidden>
+  <div id="paused-card">
+    <h2>The rain waits</h2>
+    <p>Paused — droplets hold on the glass.</p>
+    <button id="btn-resume">Back to the gutters</button>
+  </div>
+</section>
+
+<footer id="controls-bar" hidden>
+  <span id="controls-text">Click a gutter to turn it · Arrow keys + Space turn · R restart · P pause · M mute</span>
+  <button id="btn-rain" title="Release the rain (Enter)">☂&ensp;Let it rain</button>
+</footer>
+
+<script type="module" src="game.js?v=0.1.0"></script>
+</body>
+</html>
