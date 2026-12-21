@@ -1,4 +1,4 @@
-// The Glasshouse Rain v0.5.0 — browser shell over the pure sim in
+// The Glasshouse Rain v1.0.0 — browser shell over the pure sim in
 // physics.js. Canvas 2D, no build step, no CDN. Victorian glasshouse
 // at dawn rain: deep teal ironwork, terracotta, sage, amber lantern
 // light, rain-streaked panes. The flow path is never previewed —
